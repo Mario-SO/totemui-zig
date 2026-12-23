@@ -11,6 +11,7 @@ test {
     _ = @import("gallery.zig");
     _ = @import("layout.zig");
     _ = @import("option_row.zig");
+    _ = @import("panels.zig");
     _ = @import("parallax.zig");
     _ = @import("position.zig");
     _ = @import("readouts.zig");

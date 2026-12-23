@@ -10,7 +10,18 @@ const text = @import("../internal/text.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 
 pub const Treatment = enum { inverse, plain, accent };
-pub const Content = union(enum) { number: f64, text: []const u8 };
+pub const Content = union(enum) {
+    number: f64,
+    text: []const u8,
+
+    /// The content as it appears. A format applies to numbers only.
+    pub fn string(content: Content, format: ?Format) []const u8 {
+        return switch (content) {
+            .number => |value| number.text(format, value),
+            .text => |words| words,
+        };
+    }
+};
 pub const Format = number.Format;
 
 pub const Reading = struct {
@@ -38,10 +49,7 @@ pub const Props = struct {
 pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void {
     const reading: Reading = .{
         .value = props.value,
-        .text = switch (props.value) {
-            .number => |value| number.text(props.format, value),
-            .text => |string| string,
-        },
+        .text = props.value.string(props.format),
         .treatment = props.treatment orelse .inverse,
     };
     var frame: Frame(Reading) = .init(src, "Value", props.regions, reading, opts);

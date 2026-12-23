@@ -1,14 +1,37 @@
-//! STUB. Port of totemui-react's `src/lib/readouts/Chip.tsx`, not written yet.
-//!
-//! See "Adding a component" in CONTRIBUTING.md. Replace the whole file.
+//! A label and its value on one line.
 const std = @import("std");
 const dvui = @import("dvui");
-const stub = @import("../internal/stub.zig");
+const types = @import("../types.zig");
+const label = @import("label.zig");
+const layout = @import("../internal/layout.zig");
+const value = @import("value.zig");
+const Frame = @import("../internal/frame.zig").Frame;
 
-pub const unfinished = true;
+pub const Reading = struct {
+    label: []const u8,
+    value: value.Content,
+    treatment: value.Treatment,
+};
 
-pub const Props = struct {};
+pub const Props = struct {
+    label: []const u8,
+    value: value.Content,
+    treatment: value.Treatment = .inverse,
+    regions: types.Regions(Reading) = .{},
+};
 
-pub fn draw(src: std.lang.SourceLocation, _: Props, opts: dvui.Options) void {
-    stub.draw(src, "Chip", opts);
+const least_width = 144;
+const height = 15;
+
+pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void {
+    const reading: Reading = .{ .label = props.label, .value = props.value, .treatment = props.treatment };
+    var frame: Frame(Reading) = .init(src, "Chip", props.regions, reading, opts);
+    defer frame.deinit();
+    const row = layout.row(@src(), .{ .justify = .between }, .{
+        .expand = opts.expand,
+        .min_size_content = .{ .w = least_width, .h = height },
+    });
+    defer row.deinit();
+    label.draw(@src(), .{ .text = props.label, .tone = .muted }, .{});
+    value.draw(@src(), .{ .value = props.value, .treatment = props.treatment }, .{ .margin = .{ .y = 1 } });
 }
