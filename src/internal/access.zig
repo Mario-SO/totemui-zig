@@ -1,0 +1,35 @@
+//! What assistive technology hears beyond a role and a name.
+//!
+//! Every function does nothing when DVUI was built without AccessKit.
+const dvui = @import("dvui");
+const types = @import("../types.zig");
+
+const AccessKit = dvui.AccessKit;
+
+pub const Range = struct {
+    value: f64,
+    min: f64,
+    max: f64,
+    step: ?f64 = null,
+    orientation: types.Orientation = .horizontal,
+    /// Whether assistive technology may set the value. The control then receives it as text.
+    editable: bool = false,
+};
+
+pub fn range(wd: *const dvui.WidgetData, info: Range) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetNumericValue(node, info.value);
+    AccessKit.nodeSetMinNumericValue(node, info.min);
+    AccessKit.nodeSetMaxNumericValue(node, info.max);
+    if (info.step) |step| AccessKit.nodeSetNumericValueStep(node, step);
+    AccessKit.nodeSetOrientation(node, switch (info.orientation) {
+        .horizontal => AccessKit.Orientation.horizontal,
+        .vertical => AccessKit.Orientation.vertical,
+    });
+    if (info.editable) AccessKit.nodeAddAction(node, AccessKit.Action.set_value);
+}
+
+pub fn toggled(wd: *const dvui.WidgetData, on: bool) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetToggled(node, if (on) AccessKit.Toggled.ak_true else AccessKit.Toggled.ak_false);
+}

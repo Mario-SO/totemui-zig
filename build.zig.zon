@@ -1,0 +1,21 @@
+.{
+    .name = .totemui,
+    .fingerprint = 0x5a6adbcbeca8a7c4,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .dvui = .{
+            .url = "git+https://github.com/david-vanderson/dvui#29ed7609d3e699ab6f4b8cc04495116d732f2ad2",
+            .hash = "dvui-0.6.0-dev-AQFJmQFBBAHdpKAuZbWvO6brhCEun4jVZb4MiW_iuCiu",
+        },
+    },
+    .paths = .{
+        "CHANGELOG.md",
+        "LICENSE",
+        "README.md",
+        "build.zig",
+        "build.zig.zon",
+        "docs",
+        "src",
+    },
+}
