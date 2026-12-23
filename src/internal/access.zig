@@ -45,3 +45,21 @@ pub fn toggled(wd: *const dvui.WidgetData, on: bool) void {
     const node = wd.accesskit_node() orelse return;
     AccessKit.nodeSetToggled(node, if (on) AccessKit.Toggled.ak_true else AccessKit.Toggled.ak_false);
 }
+
+/// The value in words, where the bare number says too little: "24 of 60 seconds".
+pub fn valueText(wd: *const dvui.WidgetData, words: []const u8) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetValueWithLength(node, words.ptr, words.len);
+}
+
+/// Whether an item of a list, a tree or a row of tabs is the chosen one.
+pub fn selected(wd: *const dvui.WidgetData, on: bool) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetSelected(node, on);
+}
+
+/// Whether what the widget opens is open.
+pub fn expanded(wd: *const dvui.WidgetData, on: bool) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetExpanded(node, on);
+}

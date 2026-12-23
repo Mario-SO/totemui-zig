@@ -173,6 +173,11 @@ pub const Entry = struct {
         return self.widget.data().id == dvui.focusedWidgetId();
     }
 
+    /// The pointer is down on the text.
+    pub fn pressed(self: *Entry) bool {
+        return dvui.captured(self.widget.textLayout.data().id);
+    }
+
     /// Whether the text was edited this frame.
     pub fn changed(self: *const Entry) bool {
         return self.widget.text_changed;

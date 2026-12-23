@@ -170,7 +170,8 @@ fn drawField(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetData
     }, placed.override(opts));
     var submitted = false;
     while (entry.next()) |key| {
-        if (key.code == .enter and key.action == .down) submitted = true;
+        const enter = key.code == .enter or key.code == .kp_enter;
+        if (enter and key.action == .down) submitted = true;
     }
     const hovered = if (props.disabled) false else claim(&entry, block, &field.wd);
     entry.arrange();

@@ -50,7 +50,24 @@ pub const Face = struct {
         }
         return total / s;
     }
+
+    /// The most of a line that fits in `room`: all of it, or as much as leaves room for an ellipsis.
+    pub fn fit(face: Face, string: []const u8, room: f32) []const u8 {
+        // The tracking after the last character may hang over the edge.
+        if (face.width(string) - face.tracking <= room) return string;
+        const limit = room - face.width(ellipsis) + face.tracking;
+        var codepoints = (std.unicode.Utf8View.init(string) catch return "").iterator();
+        var end: usize = 0;
+        while (codepoints.nextCodepointSlice()) |_| {
+            if (face.width(string[0..codepoints.i]) > limit) break;
+            end = codepoints.i;
+        }
+        return string[0..end];
+    }
 };
+
+/// What stands in for text without room.
+pub const ellipsis = "…";
 
 /// The 11px pixel font that the whole library is set in.
 pub const body: Face = .{};
@@ -99,6 +116,13 @@ pub fn paint(rs: dvui.RectScale, string: []const u8, x: f32, y: f32, style: Styl
         .rs = .{ .r = .{ .x = left, .y = @round(top), .w = rs.r.w, .h = rs.r.h }, .s = rs.s },
         .color = style.color,
     }) catch |err| dvui.logError(@src(), err, "totemui could not render text", .{});
+}
+
+/// Paint a line that ends in an ellipsis where it would run past `room`.
+pub fn paintClipped(rs: dvui.RectScale, string: []const u8, x: f32, y: f32, room: f32, style: Style) void {
+    const shown = style.face.fit(string, room);
+    paint(rs, shown, x, y, style);
+    if (shown.len < string.len) paint(rs, ellipsis, x + style.face.width(shown), y, style);
 }
 
 /// Text that wraps between words to the width its parent gives it. Newlines start a new line.
