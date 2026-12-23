@@ -8,6 +8,7 @@ const binding = @import("../readouts/binding.zig");
 const bindings = @import("../bindings.zig");
 const controls = @import("../internal/control.zig");
 const dim = @import("../internal/dim.zig");
+const fit = @import("../internal/fit.zig");
 const frames = @import("../internal/frame.zig");
 const label = @import("../readouts/label.zig");
 const layout = @import("../internal/layout.zig");
@@ -220,25 +221,11 @@ fn paint(control: *const controls.Control, reading: Reading) void {
     }
     painter.finish();
 
-    const shown = fitted(reading.action);
+    const shown = fit.text(reading.action, text.body, text_width);
     const x = face_x + 3 + range.round((text_width - text.body.width(shown)) / 2);
     text.paint(rs, shown, @floatCast(x), @floatFromInt(y + 21), .{
         .color = if (active) tokens.ink else if (hot) tokens.pink else tokens.paper,
     });
-}
-
-/// As much of the action as the face has room for.
-fn fitted(action: []const u8) []const u8 {
-    if (text.body.width(action) <= text_width) return action;
-    const ellipsis = "…";
-    const room = text_width - text.body.width(ellipsis);
-    var end: usize = 0;
-    var codepoints = (std.unicode.Utf8View.init(action) catch return action).iterator();
-    while (codepoints.nextCodepointSlice()) |codepoint| {
-        if (text.body.width(action[0 .. end + codepoint.len]) > room) break;
-        end += codepoint.len;
-    }
-    return dvui.currentWindow().arena().print("{s}{s}", .{ action[0..end], ellipsis }) catch action;
 }
 
 test "Space, Enter and the shortcut strike, without modifiers" {

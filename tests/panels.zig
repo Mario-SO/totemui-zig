@@ -55,6 +55,13 @@ const Scene = struct {
             .status = .{ .text = "READY" },
             .readouts = .{ .with = .{ .simulation = .{ .number = 15 }, .motion = .{ .number = 15 } } },
         } }, .{ .tag = "header" });
+        totemui.controls(@src(), .{ .palette = "GLACIER", .motion = "15 FPS", .variants = "PX 4" }, .{ .tag = "controls" });
+        totemui.controls(@src(), .{
+            .palette = "GLACIER",
+            .motion = "15 FPS",
+            .variants = "PX 5",
+            .layout = .@"inline",
+        }, .{ .tag = "controls inline" });
         return .ok;
     }
 
@@ -84,6 +91,8 @@ test "panels have the size of their React originals" {
     try expectSize("panel", 128, 56);
     try expectSize("keys", 88, 22);
     try expectSize("header", 216, 48);
+    try expectSize("controls", 180, 145 + 1);
+    try expectSize("controls inline", 59 + 4 + 35 + 4 + 48, 15);
     // A panel grows with its children: four meters, the content's margins and its rim.
     try expectSize("wide", 181 + 4 + 4, 4 + 13 + 6 + 40);
 }
