@@ -23,6 +23,7 @@ test {
     _ = @import("tags.zig");
     _ = @import("text_input.zig");
     _ = @import("toggle.zig");
+    _ = @import("transport.zig");
     _ = @import("trigger_pad.zig");
     _ = @import("wheel_selector.zig");
     _ = @import("xy_pad.zig");

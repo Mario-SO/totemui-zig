@@ -586,6 +586,16 @@ pub const status_playing: Art = .parse(
     \\##.....
 );
 
+pub const status_stopped: Art = .parse(
+    \\#######
+    \\#######
+    \\#######
+    \\#######
+    \\#######
+    \\#######
+    \\#######
+);
+
 test "art keeps its size and shape" {
     try std.testing.expectEqual(9, arrow.width);
     try std.testing.expectEqual(7, arrow.height);

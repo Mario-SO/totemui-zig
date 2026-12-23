@@ -50,6 +50,8 @@ pub const Om = struct {
 
 pub const Props = struct {
     value: Input,
+    /// Elapsed time starts with an arrow.
+    arrow: bool = true,
     om: Om = .{},
     regions: types.Regions(Reading) = .{},
 };
@@ -72,7 +74,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
     {
         const row = layout.row(@src(), .{ .cross = .center }, .{});
         defer row.deinit();
-        if (props.value == .elapsed) glyph.draw(@src(), art.advance, theme.tone(.green), .{});
+        if (props.value == .elapsed and props.arrow) glyph.draw(@src(), art.advance, theme.tone(.green), .{});
         text.draw(@src(), reading.text, .{
             .color = theme.tone(if (props.value == .remaining) .red else .paper),
             .dy = 1,

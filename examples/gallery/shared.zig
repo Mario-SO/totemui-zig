@@ -5,7 +5,7 @@ const View = @import("views.zig").View;
 
 const Point = totemui.Point;
 
-pub const Playback = enum { playing, paused, stopped };
+pub const Playback = totemui.signals.transport.Playback;
 
 /// The specimens that a reset of any one of them brings back.
 pub const Group = enum { level, toggle, spatial, timeline, count, wheel, text };
