@@ -9,15 +9,12 @@ concept, design and components for Svelte 5. This is an unofficial port of
 
 ![The fader's specimen in the gallery, with all of its optional parts](docs/media/fader.png)
 
-> **Work in progress.** Every component has its place in the API, but some are stubs that draw their
-> name and `NOT PORTED YET` in red. `grep -rl "unfinished = true" src/readouts src/signals` lists them.
-
 ## Quickstart
 
 You need Zig 0.17.
 
 ```sh
-zig fetch --save=totemui git+<url of this repository>
+zig fetch --save=totemui git+https://github.com/Mario-SO/totemui-zig
 ```
 
 ```zig
