@@ -63,3 +63,11 @@ pub fn expanded(wd: *const dvui.WidgetData, on: bool) void {
     const node = wd.accesskit_node() orelse return;
     AccessKit.nodeSetExpanded(node, on);
 }
+
+/// Where an item is among its siblings, counted from zero, and how deep in a tree, from one.
+pub fn place(wd: *const dvui.WidgetData, index: usize, count: usize, level: usize) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetPositionInSet(node, index);
+    AccessKit.nodeSetSizeOfSet(node, count);
+    AccessKit.nodeSetLevel(node, level);
+}
