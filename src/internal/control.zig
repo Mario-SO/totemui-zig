@@ -90,6 +90,20 @@ const State = struct {
     travel: ?wheel.Travel = null,
 };
 
+const state_key = "_totem_control";
+
+/// Whether a control got its focus from the pointer, and so shows no ring.
+pub fn isQuiet(id: dvui.Id) bool {
+    const state = dvui.dataGetPtr(null, id, state_key, State) orelse return false;
+    return state.quiet;
+}
+
+/// Hide the ring of a control that gets the focus from code, or show it.
+pub fn setQuiet(id: dvui.Id, quiet: bool) void {
+    const state = dvui.dataGetPtr(null, id, state_key, State) orelse return;
+    state.quiet = quiet;
+}
+
 /// How much of a disabled control remains visible.
 pub const disabled_alpha = 0.44;
 
@@ -115,7 +129,7 @@ pub const Control = struct {
         const defaults: dvui.Options = .{ .role = .button, .min_size_content = options.size };
         self.* = .{ .wd = .init(src, .{}, defaults.override(opts)), .options = options, .state = undefined };
         self.wd.register();
-        self.state = dvui.dataGetPtrDefault(null, self.wd.id, "_state", State, .{});
+        self.state = dvui.dataGetPtrDefault(null, self.wd.id, state_key, State, .{});
         if (options.disabled) {
             if (self.wd.accesskit_node()) |node| dvui.AccessKit.nodeSetDisabled(node);
             return;
