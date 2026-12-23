@@ -40,6 +40,7 @@ Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`
 | `control` | The focusable part of a signal: events in logical pixels, focus ring, double click |
 | `entry` | A line of editable text, on DVUI's text entry |
 | `pick` | Items of a list that leave the keyboard where it is |
+| `roving` | The one tab stop of a group, and where its arrow keys lead |
 | `gesture` | One edit from start to commit, with Escape and slow drags |
 | `keys` | The keys of a slider, as in a range input |
 | `plot` | Several small controls on one plot: the pointer goes to the plot, the keyboard to them |

@@ -10,6 +10,7 @@ const frames = @import("../internal/frame.zig");
 const label = @import("../readouts/label.zig");
 const layout = @import("../internal/layout.zig");
 const part = @import("../internal/part.zig");
+const roving = @import("../internal/roving.zig");
 const sparkline = @import("../readouts/sparkline.zig");
 const text = @import("../internal/text.zig");
 const value = @import("../readouts/value.zig");
@@ -131,7 +132,7 @@ fn read(props: Props) Reading {
     return .{
         .label = props.label,
         .value = props.value.*,
-        .selected = if (find(props.options, props.value.*)) |i| props.options[i] else null,
+        .selected = if (roving.find(props.options, props.value.*)) |i| props.options[i] else null,
         .options = props.options,
         .disabled = props.disabled,
     };
@@ -160,8 +161,8 @@ fn drawOptions(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) ?
         .row, .wrap => @max(1, props.options.len),
     };
 
-    const hovered = pointerInside(box.data());
-    const entry = tabStop(props);
+    const hovered = controls.pointerInside(box.data());
+    const entry = roving.stop(props.options, props.value.*);
     var picked: ?Pick = null;
     var line: ?*layout.Flex = null;
     for (props.options, 0..) |option, i| {
@@ -311,49 +312,13 @@ fn columnWidth(props: Props, column: usize, columns: usize) f32 {
     return width;
 }
 
-fn pointerInside(wd: *const dvui.WidgetData) bool {
-    const mouse = dvui.currentWindow().mouse_pt;
-    return wd.borderRectScale().r.contains(mouse) and dvui.clipGet().contains(mouse);
-}
-
-/// Tab reaches the selected option, or the first one that can be chosen.
-fn tabStop(props: Props) ?usize {
-    if (find(props.options, props.value.*)) |i| if (!props.options[i].disabled) return i;
-    for (props.options, 0..) |option, i| if (!option.disabled) return i;
-    return null;
-}
-
-fn find(options: []const Option, id: []const u8) ?usize {
-    for (options, 0..) |option, i| if (std.mem.eql(u8, option.id, id)) return i;
-    return null;
-}
-
 /// Where a navigation key leads, skipping disabled options and wrapping at the ends.
 fn neighbor(options: []const Option, index: usize, code: dvui.enums.Key) ?usize {
-    const count = options.len;
-    var next, const step = switch (code) {
-        .left, .up => .{ index + count - 1, count - 1 },
-        .right, .down => .{ index + 1, @as(usize, 1) },
-        .home => .{ 0, 1 },
-        .end => .{ count - 1, count - 1 },
+    return roving.neighbor(options, index, switch (code) {
+        .left, .up => .back,
+        .right, .down => .forward,
+        .home => .start,
+        .end => .end,
         else => return null,
-    };
-    for (0..count) |_| {
-        if (!options[next % count].disabled) return next % count;
-        next += step;
-    }
-    return null;
-}
-
-test "navigation wraps and skips disabled options" {
-    const options = [_]Option{
-        .{ .id = "a", .label = "A" },
-        .{ .id = "b", .label = "B", .disabled = true },
-        .{ .id = "c", .label = "C" },
-    };
-    try std.testing.expectEqual(2, neighbor(&options, 0, .right).?);
-    try std.testing.expectEqual(2, neighbor(&options, 0, .left).?);
-    try std.testing.expectEqual(0, neighbor(&options, 2, .right).?);
-    try std.testing.expectEqual(0, neighbor(&options, 2, .home).?);
-    try std.testing.expectEqual(null, neighbor(&options, 0, .a));
+    });
 }

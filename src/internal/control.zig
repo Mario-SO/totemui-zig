@@ -93,6 +93,12 @@ const State = struct {
 /// How much of a disabled control remains visible.
 pub const disabled_alpha = 0.44;
 
+/// Whether the pointer is over a widget that shows it without being a control itself.
+pub fn pointerInside(wd: *const dvui.WidgetData) bool {
+    const mouse = dvui.currentWindow().mouse_pt;
+    return wd.borderRectScale().r.contains(mouse) and dvui.clipGet().contains(mouse);
+}
+
 const double_click_ns = 500 * std.time.ns_per_ms;
 const double_click_distance = 5;
 

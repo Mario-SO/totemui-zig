@@ -61,6 +61,11 @@ geometry and behavior.
   and phones, with their native picker.
 - `TextInput` and `CommandMenu` edit through DVUI: there is no undo, and the caret does not blink.
   `maxLength` is the size of the buffer, and a form's `onSubmit` is `result.submitted`.
+- `Tabs` have no `children`. Draw the content of the selected tab between `tabs` and `deinit`.
+  They scroll when `.expand = .horizontal` leaves them too little room.
+- The `expanded` of a `Tree` is `.{ .initially = ids }`, or `.{ .now = ids }` with `result.toggled` for
+  `onExpandedChange`. It names one branch, and your code adds or removes it.
+- The width variables of a `Tree` and a `CommandMenu` are `.width`. `--tt-dropdown-arrow` is `.arrow`.
 - `Piano` has no callbacks. `result.events` lists the `onNoteOn` and `onNoteOff` of a frame, in order. A piano
   that you stop drawing cannot release its notes: disable it for a frame first.
 - `Chart` takes `.cursor = .{ .live = &index }` for `cursor` and `onCursorChange`. Its legend does not wrap.

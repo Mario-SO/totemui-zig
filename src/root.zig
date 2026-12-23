@@ -137,6 +137,7 @@ test {
     _ = @import("internal/position.zig");
     _ = @import("internal/range.zig");
     _ = @import("internal/ring.zig");
+    _ = @import("internal/roving.zig");
     _ = @import("internal/timeline.zig");
     _ = @import("internal/trace.zig");
     _ = @import("internal/wrap.zig");

@@ -29,6 +29,7 @@ test {
     _ = @import("step_grid.zig");
     _ = @import("stepper.zig");
     _ = @import("table.zig");
+    _ = @import("tabs.zig");
     _ = @import("tags.zig");
     _ = @import("text_input.zig");
     _ = @import("timeline.zig");

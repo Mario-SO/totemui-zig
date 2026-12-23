@@ -11,6 +11,7 @@ const layout = @import("../internal/layout.zig");
 const part = @import("../internal/part.zig");
 const pick = @import("../internal/pick.zig");
 const pixels = @import("../internal/pixels.zig");
+const roving = @import("../internal/roving.zig");
 const text = @import("../internal/text.zig");
 const Painter = pixels.Painter;
 
@@ -73,7 +74,7 @@ fn read(props: Props) Reading {
     return .{
         .label = props.label,
         .value = props.value.*,
-        .selected = if (find(props.options, props.value.*)) |i| props.options[i] else null,
+        .selected = if (roving.find(props.options, props.value.*)) |i| props.options[i] else null,
         .options = props.options,
         .disabled = props.disabled,
     };
@@ -98,7 +99,7 @@ const State = struct {
 
 /// `block` also holds the label. A click on it reaches the control.
 fn drawControl(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetData, opts: dvui.Options) ?types.Source {
-    const chosen = find(props.options, props.value.*);
+    const chosen = roving.find(props.options, props.value.*);
     const shown = if (chosen) |i| props.options[i].label else "";
     const natural = pad_start + text.body.width(shown) + pad_end;
     const defaults: dvui.Options = .{ .role = .combo_box };
@@ -183,12 +184,12 @@ fn press(props: Props, state: *State, chosen: ?usize, key: dvui.Event.Key) ?enum
             state.open = false;
             return .pick;
         }
-        unfold(state, chosen orelse first(props.options), true);
+        unfold(state, chosen orelse roving.first(props.options), true);
         return .move;
     }
     if (!state.open) {
         if (key.code != .up and key.code != .down) return null;
-        unfold(state, chosen orelse first(props.options), true);
+        unfold(state, chosen orelse roving.first(props.options), true);
         return .move;
     }
     const page: isize = @max(1, @as(isize, @trunc(state.scroll.viewport.h / row_height)));
@@ -197,8 +198,8 @@ fn press(props: Props, state: *State, chosen: ?usize, key: dvui.Event.Key) ?enum
         .down => step(props.options, state.index, 1),
         .page_up => step(props.options, state.index, -page),
         .page_down => step(props.options, state.index, page),
-        .home => first(props.options),
-        .end => last(props.options),
+        .home => roving.first(props.options),
+        .end => roving.last(props.options),
         .escape => {
             state.open = false;
             return .move;
@@ -213,7 +214,7 @@ fn press(props: Props, state: *State, chosen: ?usize, key: dvui.Event.Key) ?enum
 
 /// The option some places away. It stops at the ends, and passes over what is disabled.
 fn step(options: []const Option, from: ?usize, by: isize) ?usize {
-    const start: isize = @intCast(from orelse return if (by < 0) last(options) else first(options));
+    const start: isize = @intCast(from orelse return if (by < 0) roving.last(options) else roving.first(options));
     const end: isize = @intCast(options.len - 1);
     const direction: isize = if (by < 0) -1 else 1;
     const target = std.math.clamp(start + by, 0, end);
@@ -223,20 +224,6 @@ fn step(options: []const Option, from: ?usize, by: isize) ?usize {
     i = target - direction;
     while ((i - start) * direction > 0) : (i -= direction) if (!options[@intCast(i)].disabled) return @intCast(i);
     return from;
-}
-
-fn first(options: []const Option) ?usize {
-    for (options, 0..) |option, i| if (!option.disabled) return i;
-    return null;
-}
-
-fn last(options: []const Option) ?usize {
-    var i = options.len;
-    while (i > 0) {
-        i -= 1;
-        if (!options[i].disabled) return i;
-    }
-    return null;
 }
 
 fn drawFace(control: *controls.Control, props: Props, shown: []const u8) void {
@@ -429,11 +416,6 @@ fn lookup(options: []const Option, from: ?usize, typed: []const u8) ?usize {
         const option = options[index];
         if (!option.disabled and std.ascii.startsWithIgnoreCase(option.label, prefix)) return index;
     }
-    return null;
-}
-
-fn find(options: []const Option, id: []const u8) ?usize {
-    for (options, 0..) |option, i| if (std.mem.eql(u8, option.id, id)) return i;
     return null;
 }
 

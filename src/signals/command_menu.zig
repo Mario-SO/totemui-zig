@@ -114,7 +114,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
         tokens.pink
     else if (field.focused)
         tokens.blue
-    else if (pointerInside(&box.wd))
+    else if (controls.pointerInside(&box.wd))
         tokens.muted
     else
         tokens.line);
@@ -382,11 +382,6 @@ const Runs = struct {
         return runs.character < runs.marked.len and runs.marked[runs.character];
     }
 };
-
-fn pointerInside(wd: *const dvui.WidgetData) bool {
-    const mouse = dvui.currentWindow().mouse_pt;
-    return wd.borderRectScale().r.contains(mouse) and dvui.clipGet().contains(mouse);
-}
 
 const Found = struct {
     command: usize,
