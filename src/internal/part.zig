@@ -29,6 +29,22 @@ pub fn caption(
     }
 }
 
+/// A caption part with a muted title in front of it. A custom region replaces both.
+pub fn titled(
+    src: std.lang.SourceLocation,
+    title: []const u8,
+    part: anytype,
+    reading: anytype,
+    tone: types.Tone,
+) void {
+    if (part == .off) return;
+    if (part == .custom) return part.custom.draw(reading);
+    const row = layout.row(src, .{ .gap = 6, .cross = .center }, .{});
+    defer row.deinit();
+    label.draw(@src(), .{ .text = title, .tone = .muted }, .{});
+    caption(@src(), part, reading, tone, .{});
+}
+
 /// The props of a part, or null when there is nothing standard to draw. A custom region draws
 /// itself here. `.on` counts as props with every default.
 pub fn resolve(part: anytype, reading: anytype) ?@TypeOf(part).Configured {

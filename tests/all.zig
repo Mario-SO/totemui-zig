@@ -12,5 +12,6 @@ test {
     _ = @import("parallax.zig");
     _ = @import("readouts.zig");
     _ = @import("selector.zig");
+    _ = @import("text_input.zig");
     _ = @import("toggle.zig");
 }

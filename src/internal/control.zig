@@ -62,6 +62,11 @@ pub const Keys = struct {
     pub fn of(id: dvui.Id) Keys {
         return dvui.dataGet(null, id, "_totem_keys", Keys) orelse .{};
     }
+
+    /// Say which keys a widget keeps, on every frame that it can have focus.
+    pub fn set(id: dvui.Id, keys: Keys) void {
+        dvui.dataSet(null, id, "_totem_keys", keys);
+    }
 };
 
 pub const Init = struct {
@@ -109,7 +114,7 @@ pub const Control = struct {
             if (self.wd.accesskit_node()) |node| dvui.AccessKit.nodeSetDisabled(node);
             return;
         }
-        dvui.dataSet(null, self.wd.id, "_totem_keys", options.keys);
+        Keys.set(self.wd.id, options.keys);
         dvui.tabIndexSet(self.wd.id, self.wd.options.tab_index, self.wd.borderRectScale().r);
         if (self.wd.accesskit_node()) |node| {
             dvui.AccessKit.nodeAddAction(node, dvui.AccessKit.Action.focus);

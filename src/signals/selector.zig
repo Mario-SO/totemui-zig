@@ -108,7 +108,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
         .with => |with| .{ .with = with },
         .custom => |region| .{ .custom = region },
     }), reading, .muted, .{});
-    titledCaption(@src(), "MODE", om.mode, reading, .green);
+    part.titled(@src(), "MODE", om.mode, reading, .green);
     if (part.resolve(om.preview, reading)) |shown| {
         var preview = shown;
         preview.treatment = preview.treatment orelse .plain;
@@ -119,7 +119,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
         if (trend.om.latest == null) trend.om.latest = .off;
         sparkline.draw(@src(), trend, .{});
     }
-    titledCaption(@src(), "PREV", om.previous, reading, .pink);
+    part.titled(@src(), "PREV", om.previous, reading, .pink);
     return .{
         .changed = !std.mem.eql(u8, before, props.value.*),
         .commit = if (source) |by| .{ .value = props.value.*, .source = by } else null,
@@ -135,25 +135,6 @@ fn read(props: Props) Reading {
         .options = props.options,
         .disabled = props.disabled,
     };
-}
-
-fn titledCaption(
-    src: std.lang.SourceLocation,
-    title: []const u8,
-    shown: types.Caption(Reading, label.Props),
-    reading: Reading,
-    tone: types.Tone,
-) void {
-    switch (shown) {
-        .off => {},
-        .custom => |region| region.draw(reading),
-        .text, .with => {
-            const row = layout.row(src, .{ .gap = 6 }, .{});
-            defer row.deinit();
-            label.draw(@src(), .{ .text = title, .tone = .muted }, .{});
-            part.caption(@src(), shown, reading, tone, .{});
-        },
-    }
 }
 
 const gap = 4;

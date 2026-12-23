@@ -128,6 +128,7 @@ test {
     std.testing.refAllDecls(@This());
     _ = @import("internal/access.zig");
     _ = @import("internal/contract.zig");
+    _ = @import("internal/entry.zig");
     _ = @import("internal/gesture.zig");
     _ = @import("internal/number.zig");
     _ = @import("internal/position.zig");
