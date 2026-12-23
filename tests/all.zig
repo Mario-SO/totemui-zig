@@ -5,6 +5,7 @@ test {
     _ = @import("bindings.zig");
     _ = @import("clock.zig");
     _ = @import("counter.zig");
+    _ = @import("encoder.zig");
     _ = @import("fader.zig");
     _ = @import("gallery.zig");
     _ = @import("layout.zig");
