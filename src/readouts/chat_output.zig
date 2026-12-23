@@ -9,6 +9,7 @@ const layout = @import("../internal/layout.zig");
 const live = @import("live.zig");
 const text = @import("../internal/text.zig");
 const timeline = @import("../internal/timeline.zig");
+const wrap = @import("../internal/wrap.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 const Painter = @import("../internal/pixels.zig").Painter;
 
@@ -150,19 +151,17 @@ fn drawTop(om: Om, reading: Reading, width: f32) void {
 
 fn drawResponse(src: std.lang.SourceLocation, props: Props, measure: Measure, width: f32) void {
     const arena = dvui.currentWindow().arena();
-    const cells = split(arena, props.runs, measure.face) catch &.{};
-    var breaker: Breaker = .{ .cells = cells, .limit = width };
-    var lines: std.ArrayList(Line) = .empty;
+    const strings = arena.alloc([]const u8, props.runs.len) catch return;
+    for (strings, props.runs) |*string, run| string.* = run.text;
+    const wrapped = wrap.wrap(arena, strings, measure.face, width) catch return;
+    const cells = wrapped.cells;
     var height: f32 = 0;
-    while (breaker.next()) |line| {
-        lines.append(arena, line) catch break;
-        height += if (line.blank) measure.space else measure.line;
-    }
+    for (wrapped.lines) |line| height += if (line.blank) measure.space else measure.line;
 
     var wd: dvui.WidgetData = .init(src, .{}, .{
         .name = "Response",
         .role = .paragraph,
-        .label = .{ .text = joined(arena, props.runs) catch "" },
+        .label = .{ .text = std.mem.concat(arena, u8, strings) catch "" },
         .min_size_content = .{ .w = width, .h = height },
     });
     wd.register();
@@ -171,7 +170,7 @@ fn drawResponse(src: std.lang.SourceLocation, props: Props, measure: Measure, wi
     // The bands go under all of the text: glyphs may reach into the next one.
     for ([_]bool{ true, false }) |bands| {
         var y: f32 = 0;
-        for (lines.items) |line| {
+        for (wrapped.lines) |line| {
             var x: f32 = 0;
             var i = line.start;
             while (i < line.end) {
@@ -203,137 +202,4 @@ fn colorOf(run: Run, highlight: Highlight) dvui.Color {
         .ink => theme.tone(face.tone()),
         .off => theme.tone(.paper),
     };
-}
-
-fn joined(arena: std.mem.Allocator, runs: []const Run) std.mem.Allocator.Error![]const u8 {
-    var all: std.ArrayList(u8) = .empty;
-    for (runs) |run| try all.appendSlice(arena, run.text);
-    return all.items;
-}
-
-/// One character of a run.
-const Cell = struct {
-    run: usize,
-    start: usize,
-    len: usize,
-    width: f32,
-    kind: enum { letter, space, hyphen, digit, newline },
-};
-
-fn split(arena: std.mem.Allocator, runs: []const Run, face: text.Face) ![]const Cell {
-    var cells: std.ArrayList(Cell) = .empty;
-    for (runs, 0..) |run, index| {
-        var codepoints = (try std.unicode.Utf8View.init(run.text)).iterator();
-        while (codepoints.nextCodepointSlice()) |slice| {
-            if (slice[0] == '\r') continue;
-            const newline = slice[0] == '\n';
-            try cells.append(arena, .{
-                .run = index,
-                .start = codepoints.i - slice.len,
-                .len = slice.len,
-                .width = if (newline) 0 else face.width(slice),
-                .kind = switch (slice[0]) {
-                    '\n' => .newline,
-                    ' ' => .space,
-                    '-' => .hyphen,
-                    '0'...'9' => .digit,
-                    else => .letter,
-                },
-            });
-        }
-    }
-    return cells.items;
-}
-
-/// Cells `start` to `end`, without the space or newline that ended the line.
-const Line = struct { start: usize, end: usize, blank: bool = false };
-
-/// Breaks between words, across runs. A word that is longer than a line breaks anywhere.
-const Breaker = struct {
-    cells: []const Cell,
-    limit: f32,
-    position: usize = 0,
-
-    const Break = struct { end: usize, next: usize };
-
-    fn next(breaker: *Breaker) ?Line {
-        const cells = breaker.cells;
-        const start = breaker.position;
-        if (start >= cells.len) return null;
-        var width: f32 = 0;
-        // Where the last word that fits ends, and where the one after it begins.
-        var fits: ?Break = null;
-        var i = start;
-        while (i < cells.len) : (i += 1) switch (cells[i].kind) {
-            .newline => {
-                breaker.position = i + 1;
-                return .{ .start = start, .end = i, .blank = i == start and start > 0 and cells[start - 1].kind == .newline };
-            },
-            .space => {
-                // Spaces hang over the edge.
-                if (fits == null or fits.?.next != i) fits = .{ .end = i, .next = i + 1 } else fits.?.next = i + 1;
-                width += cells[i].width;
-            },
-            .letter, .digit, .hyphen => {
-                width += cells[i].width;
-                if (width > breaker.limit + 0.01 and i > start) {
-                    const at: Break = fits orelse .{ .end = i, .next = i };
-                    breaker.position = at.next;
-                    return .{ .start = start, .end = at.end };
-                }
-                const breaks = cells[i].kind == .hyphen and i + 1 < cells.len and cells[i + 1].kind == .letter;
-                if (breaks) fits = .{ .end = i + 1, .next = i + 1 };
-            },
-        };
-        breaker.position = cells.len;
-        return .{ .start = start, .end = cells.len };
-    }
-};
-
-/// The lines of runs in a font whose characters are all 1 wide.
-fn expectLines(expected: []const []const u8, runs: []const Run, limit: f32) !void {
-    var arena_state: std.heap.ArenaAllocator = .init(std.testing.allocator);
-    defer arena_state.deinit();
-    const arena = arena_state.allocator();
-    var cells: std.ArrayList(Cell) = .empty;
-    for (runs, 0..) |run, index| for (run.text, 0..) |character, i| try cells.append(arena, .{
-        .run = index,
-        .start = i,
-        .len = 1,
-        .width = 1,
-        .kind = switch (character) {
-            '\n' => .newline,
-            ' ' => .space,
-            '-' => .hyphen,
-            '0'...'9' => .digit,
-            else => .letter,
-        },
-    });
-    var breaker: Breaker = .{ .cells = cells.items, .limit = limit };
-    for (expected) |line| {
-        const actual = breaker.next().?;
-        var string: std.ArrayList(u8) = .empty;
-        for (cells.items[actual.start..actual.end]) |cell| {
-            try string.appendSlice(arena, runs[cell.run].text[cell.start..][0..cell.len]);
-        }
-        try std.testing.expectEqualStrings(line, string.items);
-        try std.testing.expectEqual(line.len == 0, actual.blank);
-    }
-    try std.testing.expectEqual(null, breaker.next());
-}
-
-test "lines break between words, not between runs" {
-    const runs = [_]Run{ .{ .text = "a buzz at " }, .{ .text = "100Hz", .highlight = .green }, .{ .text = ". Then" } };
-    try expectLines(&.{ "a buzz at", "100Hz.", "Then" }, &runs, 10);
-    try expectLines(&.{"a buzz at 100Hz. Then"}, &runs, 21);
-}
-
-test "a long word breaks anywhere, and a hyphen lets go of letters only" {
-    try expectLines(&.{ "abcd", "efgh", "ij" }, &.{.{ .text = "abcdefghij" }}, 4);
-    try expectLines(&.{ "well-", "known" }, &.{.{ .text = "well-known" }}, 7);
-    try expectLines(&.{ "at", "-10dB" }, &.{.{ .text = "at -10dB" }}, 6);
-}
-
-test "a blank line may lie across two runs" {
-    try expectLines(&.{ "one", "", "two" }, &.{ .{ .text = "one\n" }, .{ .text = "\ntwo" } }, 10);
 }

@@ -1,6 +1,7 @@
 //! Interaction tests: whole components in a window that nobody sees. One file per component or
 //! family. Add yours here.
 test {
+    _ = @import("alert.zig");
     _ = @import("button.zig");
     _ = @import("bindings.zig");
     _ = @import("chat_output.zig");
@@ -13,6 +14,7 @@ test {
     _ = @import("fader.zig");
     _ = @import("gallery.zig");
     _ = @import("layout.zig");
+    _ = @import("log.zig");
     _ = @import("option_row.zig");
     _ = @import("panels.zig");
     _ = @import("parallax.zig");
@@ -26,6 +28,7 @@ test {
     _ = @import("selector.zig");
     _ = @import("step_grid.zig");
     _ = @import("stepper.zig");
+    _ = @import("table.zig");
     _ = @import("tags.zig");
     _ = @import("text_input.zig");
     _ = @import("timeline.zig");
