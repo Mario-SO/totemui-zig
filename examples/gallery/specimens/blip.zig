@@ -1,11 +1,11 @@
-//! STUB. The Blip specimen, waiting for the component.
+//! Blip: every kind of contact.
 const totemui = @import("totemui");
+const chrome = @import("../chrome.zig");
 const Shared = @import("../shared.zig").Shared;
 
-pub const unfinished = true;
+pub const State = struct { kind: totemui.readouts.blip.Kind = .tick };
 
-pub const State = struct {};
-
-pub fn draw(_: *State, _: *Shared) void {
-    totemui.blip(@src(), .{}, .{});
+pub fn draw(state: *State, _: *Shared) void {
+    chrome.choices(@src(), "Kind", &state.kind);
+    totemui.blip(@src(), .{ .kind = state.kind }, .{});
 }

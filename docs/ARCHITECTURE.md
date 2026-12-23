@@ -42,6 +42,7 @@ Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`
 | `wheel` | Scrolling, turned into steps |
 | `pixels` | The painter: whole logical pixels, dithers, pixel art |
 | `text` | Text in CSS line boxes |
+| `ring`, `anchor` | Crisp circles, and boxes centered on a point of a plot |
 | `art`, `glyph` | Pixel art, and pixel art as a widget |
 | `keycap` | The cap of a key |
 | `range` | Steps, fractions, curves, ticks |

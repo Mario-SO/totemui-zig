@@ -52,6 +52,11 @@ geometry and behavior.
 - Browsers put a line's baseline on half a pixel at 2x. Here it stays on whole ones, half a pixel higher.
 - Clicking the text of a switch's label does not flip the switch.
 - A decorative `layer` mutes TOTEMui's controls. DVUI's own widgets on it still react.
+- `Scope` takes `.selection`, a pointer, for `selected` and `onSelectedChange`, and a `.clock` to share.
+- The `lines` of a `Callout` are a struct: `.{ .first = "NOW", .second = "0" }`.
+- An `XYPad` is two sliders, as in React. Its `tag`, `data_out` and `tab_index` belong to the horizontal one.
+- Circles of plots and dials are one device pixel wide and not antialiased. Markers sit on whole pixels.
+- A fading `MovementTrail` always fades. WebKit ignores the CSS filter that does it in React.
 - The gallery's FPS menu is a button that steps through the rates until `Dropdown` is ported.
 
 ## Checklist for a component

@@ -11,9 +11,14 @@ test {
     _ = @import("layout.zig");
     _ = @import("option_row.zig");
     _ = @import("parallax.zig");
+    _ = @import("position.zig");
     _ = @import("readouts.zig");
+    _ = @import("scope.zig");
     _ = @import("selector.zig");
+    _ = @import("tags.zig");
     _ = @import("text_input.zig");
     _ = @import("toggle.zig");
     _ = @import("trigger_pad.zig");
+    _ = @import("wheel_selector.zig");
+    _ = @import("xy_pad.zig");
 }
