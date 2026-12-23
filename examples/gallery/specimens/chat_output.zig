@@ -3,7 +3,7 @@ const totemui = @import("totemui");
 const chrome = @import("../chrome.zig");
 const Shared = @import("../shared.zig").Shared;
 
-const response = [_]totemui.readouts.chat_output.Run{
+pub const response = [_]totemui.readouts.chat_output.Run{
     .{ .text = "Play a click every " },
     .{ .text = "10\u{a0}ms", .highlight = .blue },
     .{ .text = " and you get 100 clicks a second. They blend into a low buzz at " },

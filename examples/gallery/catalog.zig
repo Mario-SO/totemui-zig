@@ -1,15 +1,20 @@
-//! The catalog: an index beside a grid with every specimen.
+//! The catalog: an index beside a grid with every specimen, or beside a page of compositions.
 const std = @import("std");
 const totemui = @import("totemui");
 const chrome = @import("chrome.zig");
 const registry = @import("registry.zig");
+const views = @import("views.zig");
 const App = @import("root.zig").App;
+const View = views.View;
 
 const dvui = totemui.dvui;
 const layout = totemui.layout;
 const theme = totemui.theme;
 
 const index_width = 188;
+/// Space between the index and the stage. The bar that scrolls the index is in it.
+const gap = 28;
+const bar_width = 14;
 /// Below this width the index folds away.
 const narrow = 752;
 const cell_min_width = 220;
@@ -21,16 +26,31 @@ const groups = [_]Group{
     .{ .stream = .helper, .title = "HELPERS", .tone = .pink },
 };
 
+/// Pages that the index leads to after the specimens, in the order of totemui-react.
+const compositions = [_]struct { view: View, name: []const u8 }{
+    .{ .view = .recipes, .name = "Recipes" },
+    .{ .view = .parallax, .name = "Parallax" },
+    .{ .view = .templates, .name = "Templates" },
+};
+/// The arrow keys travel over the specimens and the recipes.
+const stops = registry.entries.len + 1;
+
 /// Where the reader is in the catalog.
 pub const Index = struct {
     selected: usize = 0,
     /// Scroll to the selected specimen once its place is known.
     reveal: bool = false,
+    /// Where the selected specimen was in the last frame of scrolling to it.
+    place: ?f32 = null,
     /// On a narrow window, whether the index is unfolded.
     open: bool = false,
     scroll: dvui.ScrollInfo = .{},
     /// Physical position of the top of the visible stage.
     stage_top: f32 = 0,
+    /// The link that an arrow key moves the focus to.
+    focus: ?usize = null,
+    /// The view of the last frame. Changing it ends the magnification.
+    view: View = .catalog,
 };
 
 pub fn draw(app: *App) void {
@@ -38,10 +58,14 @@ pub fn draw(app: *App) void {
         app.view = view;
         app.shared.open = null;
     };
+    if (app.index.view != app.view) {
+        app.index.view = app.view;
+        app.enlarged = false;
+    }
     if (dvui.parentGet().data().contentRect().w >= narrow) {
-        const columns = layout.row(@src(), .{ .gap = 28, .cross = .stretch }, .{ .expand = .both });
+        const columns = layout.row(@src(), .{ .gap = gap - bar_width, .cross = .stretch }, .{ .expand = .both });
         defer columns.deinit();
-        drawIndex(app, .{ .min_size_content = .{ .w = index_width }, .max_size_content = .width(index_width), .expand = .vertical });
+        drawIndex(app, .{ .min_size_content = .{ .w = index_width + bar_width }, .max_size_content = .width(index_width + bar_width), .expand = .vertical });
         drawStage(app);
     } else {
         const action = if (app.index.open) "INDEX -" else "INDEX +";
@@ -60,7 +84,7 @@ fn drawIndex(app: *App, opts: dvui.Options) void {
     const bare: dvui.Options = .{ .background = false, .role = .navigation, .label = .{ .text = "Catalog" } };
     const scroll = dvui.scrollArea(@src(), .{ .vertical_bar = .auto_overlay }, bare.override(opts));
     defer scroll.deinit();
-    const list = layout.column(@src(), .{ .gap = 1 }, .{ .expand = .horizontal });
+    const list = layout.column(@src(), .{ .gap = 1 }, .{ .expand = .horizontal, .margin = .{ .w = bar_width } });
     defer list.deinit();
     for (groups, 0..) |group, g| {
         const counted = layout.row(@src(), .{ .justify = .between }, .{
@@ -72,17 +96,58 @@ fn drawIndex(app: *App, opts: dvui.Options) void {
         chrome.note(@src(), chrome.print("{d}", .{countOf(group.stream)}));
         counted.deinit();
         inline for (registry.entries, 0..) |entry, i| if (entry.stream == group.stream) {
-            const link = chrome.link(@src(), .{
+            var wd: dvui.WidgetData = undefined;
+            const followed = chrome.link(@src(), .{
                 .text = entry.name,
                 .code = entry.code,
-                .current = app.index.selected == i,
-            }, .{ .id_extra = i, .expand = .horizontal });
-            if (link) {
+                .current = app.view == .catalog and app.index.selected == i,
+            }, .{ .id_extra = i, .expand = .horizontal, .tag = "index-" ++ entry.id, .data_out = &wd });
+            travel(&app.index, i, &wd);
+            if (followed) {
+                app.view = .catalog;
                 app.index.selected = i;
                 app.index.reveal = true;
                 app.index.open = false;
+                app.enlarged = false;
             }
         };
+    }
+    totemui.text.draw(@src(), "COMPOSITIONS", .{ .color = theme.tone(.muted) }, .{ .margin = .{ .y = 10, .h = 3 } });
+    inline for (compositions, 0..) |composition, i| {
+        var wd: dvui.WidgetData = undefined;
+        const followed = chrome.link(@src(), .{
+            .text = composition.name,
+            .current = app.view == composition.view,
+        }, .{ .id_extra = i, .expand = .horizontal, .tag = "index-" ++ composition.name, .data_out = &wd });
+        if (composition.view == .recipes) travel(&app.index, stops - 1, &wd);
+        if (followed) {
+            app.view = composition.view;
+            app.index.open = false;
+        }
+    }
+}
+
+/// Move the focus between links with the keyboard. Every stop of the index calls this after it drew.
+fn travel(index: *Index, stop: usize, wd: *dvui.WidgetData) void {
+    if (index.focus == stop) {
+        index.focus = null;
+        dvui.focusWidget(wd.id, null, null);
+        dvui.scrollTo(.{ .screen_rect = wd.borderRectScale().r });
+    }
+    if (dvui.focusedWidgetId() != wd.id) return;
+    for (dvui.events()) |*event| {
+        if (event.evt != .key or !dvui.eventMatchSimple(event, wd)) continue;
+        const key = event.evt.key;
+        if (key.action == .up) continue;
+        index.focus = switch (key.code) {
+            .down, .right => @min(stop + 1, stops - 1),
+            .up, .left => stop -| 1,
+            .home => 0,
+            .end => stops - 1,
+            else => continue,
+        };
+        event.handle(@src(), wd);
+        dvui.refresh(null, @src(), wd.id);
     }
 }
 
@@ -93,6 +158,21 @@ fn countOf(stream: registry.Stream) usize {
 }
 
 fn drawStage(app: *App) void {
+    switch (app.view) {
+        .recipes, .parallax => {
+            const scroll = dvui.scrollArea(@src(), .{ .vertical_bar = .auto_overlay }, .{
+                .expand = .both,
+                .background = false,
+                .id_extra = @backingInt(app.view),
+            });
+            defer scroll.deinit();
+            views.draw(app.view, &app.views, &app.shared);
+        },
+        .catalog, .templates, .instrument, .consoles => drawSpecimens(app),
+    }
+}
+
+fn drawSpecimens(app: *App) void {
     const scroll = dvui.scrollArea(@src(), .{
         .scroll_info = &app.index.scroll,
         .vertical_bar = .auto_overlay,
@@ -205,9 +285,13 @@ fn drawCellEdges(wd: *dvui.WidgetData) void {
 
 fn reveal(app: *App, wd: *dvui.WidgetData) void {
     const scroll = &app.index.scroll;
-    const top = (wd.borderRectScale().r.y - app.index.stage_top) / dvui.windowNaturalScale();
-    scroll.scrollToOffset(.vertical, scroll.viewport.y + top);
-    app.index.reveal = false;
+    const top = scroll.viewport.y + (wd.borderRectScale().r.y - app.index.stage_top) / dvui.windowNaturalScale();
+    // A stage that just came back needs a few frames to know its size. Follow until the place holds.
+    const settled = app.index.place == top and !dvui.firstFrame(wd.id);
+    app.index.place = if (settled) null else top;
+    app.index.reveal = !settled;
+    scroll.scrollToOffset(.vertical, top);
+    if (!settled) dvui.refresh(null, @src(), wd.id);
 }
 
 /// One specimen outside the grid, at the width it has on a page of full size.

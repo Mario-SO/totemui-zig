@@ -4,15 +4,16 @@
 //!     zig build screenshot -- catalog catalog.png
 //!
 //!     zig build screenshot -- fader fader.png maximal
+//!     zig build screenshot -- recipes recipes.png 1144x2300
 //!
 //! Pictures are at 2x scale. A specimen is cropped to its cell, and `maximal` turns on all of its
-//! optional parts.
+//! optional parts. A size sets the page that a view gets, to see all of a long one.
 const std = @import("std");
 const gallery = @import("gallery");
 const dvui = @import("totemui").dvui;
 
 const scale = 2;
-const page: dvui.Rect.Natural = .{ .x = 0, .y = 0, .w = 1144, .h = 1200 };
+var page: dvui.Rect.Natural = .{ .x = 0, .y = 0, .w = 1144, .h = 1200 };
 
 const Subject = union(enum) { view: gallery.View, specimen: usize };
 
@@ -28,10 +29,12 @@ pub const std_options: std.Options = .{ .log_level = .info, .log_scope_levels = 
 pub fn main(init: std.process.Init) !u8 {
     const arguments = try init.minimal.args.toSlice(init.arena.allocator());
     const maximal = arguments.len == 4 and std.mem.eql(u8, arguments[3], "maximal");
-    if (arguments.len != 3 and !maximal) {
-        std.log.err("usage: zig build screenshot -- <view or specimen> <file.png> [maximal]", .{});
+    const size = if (arguments.len == 4 and !maximal) parseSize(arguments[3]) else null;
+    if (arguments.len != 3 and !maximal and size == null) {
+        std.log.err("usage: zig build screenshot -- <view or specimen> <file.png> [maximal | <width>x<height>]", .{});
         return 1;
     }
+    if (size) |wanted| page = .{ .x = 0, .y = 0, .w = wanted.w, .h = wanted.h };
     subject = find(arguments[1]) orelse {
         std.log.err("there is no view or specimen called {s}. A specimen goes by its id or its name, " ++
             "such as btn or Button", .{arguments[1]});
@@ -88,6 +91,14 @@ fn frame() !dvui.App.Result {
         .specimen => |index| gallery.drawSpecimen(&app, index, page),
     }
     return .ok;
+}
+
+fn parseSize(string: []const u8) ?dvui.Size {
+    const width, const height = std.mem.cutScalar(u8, string, 'x') orelse return null;
+    return .{
+        .w = @floatFromInt(std.fmt.parseInt(u16, width, 10) catch return null),
+        .h = @floatFromInt(std.fmt.parseInt(u16, height, 10) catch return null),
+    };
 }
 
 fn find(name: []const u8) ?Subject {

@@ -24,7 +24,7 @@ pub fn draw(state: *State, shared: *Shared) void {
     }, .{});
 }
 
-const tracks = [_]lanes.Track{
+pub const tracks = [_]lanes.Track{
     .{ .id = "kick", .label = "KCK", .events = &hits(&.{ 4, 12, 20, 28, 36, 44, 52 }, .square, null) },
     .{ .id = "snare", .label = "SNR", .events = &hits(&.{ 8, 16, 32, 40, 56 }, .dot, null) },
     .{ .id = "hat", .label = "HAT", .events = &hats },

@@ -20,6 +20,12 @@ const Scene = struct {
         totemui.scale(@src(), .{}, .{ .tag = "scale" });
         totemui.meter(@src(), .{ .value = 40, .om = .{ .scale = .off } }, .{ .tag = "meter" });
         totemui.sparkline(@src(), .{ .samples = &samples, .om = .{ .latest = .off } }, .{ .tag = "sparkline" });
+        {
+            const slim = layout.column(@src(), .{}, .{ .min_size_content = .width(80), .max_size_content = .width(80) });
+            defer slim.deinit();
+            // Eleven characters of 7px fit. The second word starts a line, and breaks twice.
+            totemui.text.wrapped(@src(), "A BBBBBBBBBBBBBBBBBBBBBBBB", .{ .color = totemui.theme.tone(.paper) }, .{ .tag = "wrapped" });
+        }
         return .ok;
     }
 };
@@ -43,4 +49,11 @@ test "readouts have the size of their React originals" {
     try std.testing.expectEqual(181, (try support.sizeOf("scale")).w);
     try std.testing.expectEqual(181, (try support.sizeOf("meter")).w);
     try std.testing.expectEqual(165, (try support.sizeOf("sparkline")).w);
+}
+
+test "wrapped text breaks a word longer than its line" {
+    var stage = try support.open();
+    defer stage.deinit();
+    try support.settle(Scene.frame);
+    try expectSize("wrapped", 80, 4 * 13);
 }

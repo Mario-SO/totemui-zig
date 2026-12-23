@@ -29,6 +29,7 @@ pub const App = struct {
 
 const padding = 12;
 const page_width = 1120 + 2 * padding;
+const instrument_width = @import("instrument/root.zig").width;
 
 /// Fonts for the compositions, beyond the one that the library bundles.
 pub const fonts = struct {
@@ -57,7 +58,9 @@ pub fn drawPage(app: *App, area: dvui.Rect.Natural) void {
     const back = background(@src(), area);
     defer back.deinit();
 
-    const width = @min(page_width, area.w);
+    // The full board is wider than the other pages. It gets its width where the window has it.
+    const wanted: f32 = if (app.view == .instrument) instrument_width + 2 * padding else page_width;
+    const width = @min(wanted, area.w);
     const page = layout.column(@src(), .{ .gap = 16 }, .{
         .rect = .{ .x = @floor((area.w - width) / 2), .y = 0, .w = width, .h = area.h },
         .padding = .all(padding),
@@ -65,7 +68,7 @@ pub fn drawPage(app: *App, area: dvui.Rect.Natural) void {
     defer page.deinit();
     header.draw(app);
     switch (app.view) {
-        .catalog => catalog.draw(app),
+        .catalog, .recipes, .parallax => catalog.draw(app),
         else => {
             const scroll = dvui.scrollArea(@src(), .{ .vertical_bar = .auto_overlay }, .{
                 .expand = .both,

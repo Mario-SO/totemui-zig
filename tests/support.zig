@@ -24,7 +24,12 @@ const none: dvui.enums.Mod = .none;
 
 /// Open a window with the theme installed and the pointer out of the way.
 pub fn open() !testing {
-    var stage = try testing.init(.{ .window_size = .{ .w = 1200, .h = 900 } });
+    return openAt(.{ .w = 1200, .h = 900 });
+}
+
+/// The same with a window of another size, for a page that would need scrolling.
+pub fn openAt(size: dvui.Size) !testing {
+    var stage = try testing.init(.{ .window_size = size });
     errdefer stage.deinit();
     totemui.theme.install();
     _ = try stage.window.addEventMouseMotion(.{ .pt = .{ .x = -10, .y = -10 } });

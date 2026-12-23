@@ -1,14 +1,11 @@
-//! STUB. Port of totemui-react's `src/demo/instrument`, not written yet.
-//!
-//! A view keeps everything it remembers in `State` and draws itself into the page below the
-//! header. Give each composition a file of its own in this directory.
-const totemui = @import("totemui");
+//! The instrument board: every part of the instrument on one face.
+const board = @import("board.zig");
 const Shared = @import("../shared.zig").Shared;
 
-pub const unfinished = true;
+pub const State = board.State;
+/// Width of the board at full size. Without that much room it shows at half size.
+pub const width = board.width;
 
-pub const State = struct {};
-
-pub fn draw(_: *State, _: *Shared) void {
-    totemui.text.draw(@src(), "INSTRUMENT: NOT PORTED YET", .{ .color = totemui.theme.tone(.red) }, .{});
+pub fn draw(state: *State, shared: *Shared) void {
+    board.draw(state, shared);
 }

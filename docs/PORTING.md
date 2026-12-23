@@ -77,6 +77,8 @@ geometry and behavior.
 - The `value` of a `StepGrid` is rows of your own memory, which the grid writes into. A commit points to the same rows.
 - `--tt-waveform` and `--tt-spectrum` are the `.tone` of `Waveform` and `Spectrum`. `--tt-playhead-height` is
   the `.height` of a `Playhead`.
+- The gallery's parallax page has no sensor for its tilt, so its layers rest there. A host passes the angles.
+- The board of the gallery sits on whole pixels, without the half pixels by which React nudges some of its text.
 - The `clock` of a `TimeAxis` is `.{ .at = milliseconds }`.
 - The `title` of a `Heatmap` cell is a DVUI tooltip.
 - Where CSS centers something on half a pixel, such as the playhead of a `StepGrid` with even cells, it goes

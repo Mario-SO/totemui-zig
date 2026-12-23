@@ -5,7 +5,7 @@ const Shared = @import("../shared.zig").Shared;
 
 const scope = totemui.readouts.scope;
 
-const targets = [_]scope.Blip{
+pub const targets = [_]scope.Blip{
     .{ .id = "01", .point = .{ .x = -30, .y = 28 }, .kind = .plus },
     .{ .id = "02", .point = .{ .x = 19, .y = 15 }, .kind = .tick },
     .{ .id = "03", .point = .{ .x = -24, .y = -7 }, .kind = .diamond },

@@ -3,7 +3,7 @@ const totemui = @import("totemui");
 const chrome = @import("../chrome.zig");
 const Shared = @import("../shared.zig").Shared;
 
-const parameters = [_]totemui.readouts.status.Item{
+pub const parameters = [_]totemui.readouts.status.Item{
     .{ .label = "GAIN", .value = .{ .text = "0.72" } },
     .{ .label = "BIAS", .value = .{ .text = "-0.1" } },
     .{ .label = "GATE", .value = .{ .text = "ON" } },

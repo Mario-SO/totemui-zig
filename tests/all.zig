@@ -7,6 +7,7 @@ test {
     _ = @import("chat_output.zig");
     _ = @import("clock.zig");
     _ = @import("command_menu.zig");
+    _ = @import("compositions.zig");
     _ = @import("counter.zig");
     _ = @import("dialog.zig");
     _ = @import("dropdown.zig");
@@ -14,6 +15,7 @@ test {
     _ = @import("envelope.zig");
     _ = @import("fader.zig");
     _ = @import("gallery.zig");
+    _ = @import("gallery_index.zig");
     _ = @import("layout.zig");
     _ = @import("log.zig");
     _ = @import("option_row.zig");

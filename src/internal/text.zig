@@ -145,6 +145,9 @@ pub fn paragraph(src: std.lang.SourceLocation, string: []const u8, style: Style,
     wd.minSizeReportToParent();
 }
 
+/// A paragraph that also breaks a word longer than a line, for text that nobody has written yet.
+pub const wrapped = @import("wrap.zig").draw;
+
 /// Greedy line breaking. A word longer than the limit keeps a line of its own.
 pub const LineIterator = struct {
     text: []const u8,
