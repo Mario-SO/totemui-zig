@@ -29,6 +29,18 @@ pub fn range(wd: *const dvui.WidgetData, info: Range) void {
     if (info.editable) AccessKit.nodeAddAction(node, AccessKit.Action.set_value);
 }
 
+/// A key that works while the control has focus.
+pub fn shortcut(wd: *const dvui.WidgetData, key: []const u8) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetKeyboardShortcutWithLength(node, key.ptr, key.len);
+}
+
+/// Read out what changes inside a widget: once the user pauses, or right away if it is urgent.
+pub fn announce(wd: *const dvui.WidgetData, urgent: bool) void {
+    const node = wd.accesskit_node() orelse return;
+    AccessKit.nodeSetLive(node, if (urgent) AccessKit.Live.assertive else AccessKit.Live.polite);
+}
+
 pub fn toggled(wd: *const dvui.WidgetData, on: bool) void {
     const node = wd.accesskit_node() orelse return;
     AccessKit.nodeSetToggled(node, if (on) AccessKit.Toggled.ak_true else AccessKit.Toggled.ak_false);

@@ -15,4 +15,5 @@ test {
     _ = @import("selector.zig");
     _ = @import("text_input.zig");
     _ = @import("toggle.zig");
+    _ = @import("trigger_pad.zig");
 }
