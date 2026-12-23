@@ -191,6 +191,21 @@ pub fn link(src: std.lang.SourceLocation, props: Link, opts: dvui.Options) bool 
     return followed;
 }
 
+/// The frame rate of a clock, as a menu.
+pub fn fps(src: std.lang.SourceLocation, label: []const u8, clock: *totemui.Clock) void {
+    const options = comptime options: {
+        var list: [totemui.Fps.choices.len]totemui.signals.dropdown.Option = undefined;
+        for (&list, totemui.Fps.choices) |*option, rate| option.* = .{
+            .id = @tagName(rate),
+            .label = std.fmt.comptimePrint("{d} FPS", .{rate.rate()}),
+        };
+        break :options list;
+    };
+    var id: []const u8 = @tagName(clock.fps);
+    const result = totemui.dropdown(src, .{ .label = label, .value = &id, .options = &options }, .{});
+    if (result.changed) clock.fps = std.meta.stringToEnum(totemui.Fps, id).?;
+}
+
 /// A line of muted text.
 pub fn note(src: std.lang.SourceLocation, text: []const u8) void {
     totemui.text.draw(src, text, .{ .color = theme.tone(.muted) }, .{});

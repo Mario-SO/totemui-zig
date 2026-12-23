@@ -25,7 +25,7 @@ pub fn draw(app: *App) void {
         const zoom = totemui.button(@src(), .{ .action = action }, .{ .label = .{ .text = "Preview magnification" } });
         if (zoom.clicked != null) app.enlarged = !app.enlarged;
     }
-    drawFps(&app.shared.clock);
+    chrome.fps(@src(), "Catalog motion FPS", &app.shared.clock);
     const reset = totemui.button(@src(), .{ .action = "RESET" }, .{ .label = .{ .text = "Reset catalog" } });
     if (reset.clicked != null) app.reset();
 }
@@ -44,18 +44,4 @@ fn drawLegend() void {
     totemui.marker(@src(), .{ .shape = .rise, .tone = .green }, .{});
     totemui.marker(@src(), .{ .shape = .diamond, .tone = .red }, .{});
     totemui.marker(@src(), .{ .shape = .outline }, .{});
-}
-
-fn drawFps(clock: *totemui.Clock) void {
-    const options = comptime options: {
-        var list: [totemui.Fps.choices.len]totemui.signals.dropdown.Option = undefined;
-        for (&list, totemui.Fps.choices) |*option, fps| option.* = .{
-            .id = @tagName(fps),
-            .label = std.fmt.comptimePrint("{d} FPS", .{fps.rate()}),
-        };
-        break :options list;
-    };
-    var id: []const u8 = @tagName(clock.fps);
-    const result = totemui.dropdown(@src(), .{ .label = "Catalog motion FPS", .value = &id, .options = &options }, .{});
-    if (result.changed) clock.fps = std.meta.stringToEnum(totemui.Fps, id).?;
 }

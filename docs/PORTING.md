@@ -20,6 +20,8 @@ geometry and behavior.
 | `om={{ unit: '%' }}` | `.om = .{ .unit = .{ .text = "%" } }` |
 | `above`, `leading`, `trailing`, `below` | `.regions = .{ .below = .plain(drawNote) }` |
 | `ReactNode` children | Draw between `init` and `deinit`, or a region |
+| `<Panel title="PAN">…</Panel>` | `const panel = totemui.panel(..); defer panel.deinit();`, with children if `panel.filled` |
+| `<Dialog open onOpenChange>…</Dialog>` | `if (totemui.dialog(.., .{ .open = &asking }, .{})) \|dialog\| { defer dialog.deinit(); … }` |
 | `Reading` types | The same fields, in `totemui.signals.fader.Reading` |
 | String unions | Enums |
 | `T \| undefined` | `?T = null`, documented as "the default" |
@@ -42,6 +44,9 @@ geometry and behavior.
 | `name`, form submit and reset | None. The value is in your own state |
 | Server rendering, hydration | None |
 | `forced-colors` | None. Set tokens with more contrast |
+| `aria-live` | Live regions, through AccessKit |
+| `max-width: 100%` | `.expand = .horizontal`, which lets a component shrink to its parent |
+| `<dialog>`, `::backdrop` | A modal subwindow of DVUI, over the whole window |
 | `prefers-reduced-motion` | `dvui.reduce_motion` |
 | Media and container queries | Compare `dvui.parentGet().data().contentRect().w` |
 | Device orientation | The host passes the angles: `.input = .{ .tilt = ... }` |
@@ -76,6 +81,19 @@ geometry and behavior.
 - The `title` of a `Heatmap` cell is a DVUI tooltip.
 - Where CSS centers something on half a pixel, such as the playhead of a `StepGrid` with even cells, it goes
   to the whole pixel before.
+- The `--tt-*-width` of `Alert`, `ChatOutput`, `Dialog` and `Log`, and the CSS width of `FaceKeys`, are `.width`.
+- A `Dialog` is as wide as its `.width`. In React the box inside shrinks to its content, against the CSS.
+  Call `totemui.dialog` while it is closed too, or it cannot give the focus back. For `autoFocus`, call
+  `dvui.focusWidget` when `dialog.first` is true. Tab goes around by way of no focus, as DVUI always does.
+- `selected` and `onSelectedChange` of a `Table` are `.selected = .{ .choice = &id }`. A selectable row also takes
+  the clicks on its custom cells.
+- `onDismiss` of an `Alert` is `.dismissible` and `result.dismissed`.
+- The `pressure` of a `TriggerPad` is always null, because DVUI's pointer events carry none. A pad that you stop
+  drawing while it is held cannot report its release.
+- The text of a `ChatOutput` cannot be selected.
+- The scrollbar of a `Log` shows whenever there is more than fits.
+- A disabled `Encoder` or `TriggerPad` mixes its colors with ink, where layers overlap, instead of being
+  translucent as a whole.
 - The gallery's FPS menu is a boxed `Dropdown`. React strips it down to a line of text with CSS.
 
 ## Checklist for a component
