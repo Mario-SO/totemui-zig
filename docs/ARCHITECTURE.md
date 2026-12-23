@@ -41,6 +41,8 @@ Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`
 | `entry` | A line of editable text, on DVUI's text entry |
 | `pick` | Items of a list that leave the keyboard where it is |
 | `gesture` | One edit from start to commit, with Escape and slow drags |
+| `keys` | The keys of a slider, as in a range input |
+| `plot` | Several small controls on one plot: the pointer goes to the plot, the keyboard to them |
 | `wheel` | Scrolling, turned into steps |
 | `pixels` | The painter: whole logical pixels, dithers, pixel art |
 | `text` | Text in CSS line boxes |

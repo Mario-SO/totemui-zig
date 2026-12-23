@@ -131,7 +131,9 @@ test {
     _ = @import("internal/contract.zig");
     _ = @import("internal/entry.zig");
     _ = @import("internal/gesture.zig");
+    _ = @import("internal/keys.zig");
     _ = @import("internal/number.zig");
+    _ = @import("internal/plot.zig");
     _ = @import("internal/position.zig");
     _ = @import("internal/range.zig");
     _ = @import("internal/ring.zig");

@@ -61,6 +61,16 @@ geometry and behavior.
   and phones, with their native picker.
 - `TextInput` and `CommandMenu` edit through DVUI: there is no undo, and the caret does not blink.
   `maxLength` is the size of the buffer, and a form's `onSubmit` is `result.submitted`.
+- `Piano` has no callbacks. `result.events` lists the `onNoteOn` and `onNoteOff` of a frame, in order. A piano
+  that you stop drawing cannot release its notes: disable it for a frame first.
+- `Chart` takes `.cursor = .{ .live = &index }` for `cursor` and `onCursorChange`. Its legend does not wrap.
+- The `value` of a `StepGrid` is rows of your own memory, which the grid writes into. A commit points to the same rows.
+- `--tt-waveform` and `--tt-spectrum` are the `.tone` of `Waveform` and `Spectrum`. `--tt-playhead-height` is
+  the `.height` of a `Playhead`.
+- The `clock` of a `TimeAxis` is `.{ .at = milliseconds }`.
+- The `title` of a `Heatmap` cell is a DVUI tooltip.
+- Where CSS centers something on half a pixel, such as the playhead of a `StepGrid` with even cells, it goes
+  to the whole pixel before.
 - The gallery's FPS menu is a boxed `Dropdown`. React strips it down to a line of text with CSS.
 
 ## Checklist for a component
