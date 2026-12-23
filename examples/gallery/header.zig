@@ -46,13 +46,16 @@ fn drawLegend() void {
     totemui.marker(@src(), .{ .shape = .outline }, .{});
 }
 
-/// React uses a Dropdown here. This button steps through the rates until that component is ported.
 fn drawFps(clock: *totemui.Clock) void {
-    const result = totemui.button(@src(), .{ .action = chrome.print("{d} FPS", .{clock.fps.rate()}) }, .{
-        .label = .{ .text = "Catalog motion FPS" },
-    });
-    if (result.clicked == null) return;
-    const rates = totemui.Fps.choices;
-    const index = std.mem.findScalar(totemui.Fps, rates, clock.fps).?;
-    clock.fps = rates[(index + 1) % rates.len];
+    const options = comptime options: {
+        var list: [totemui.Fps.choices.len]totemui.signals.dropdown.Option = undefined;
+        for (&list, totemui.Fps.choices) |*option, fps| option.* = .{
+            .id = @tagName(fps),
+            .label = std.fmt.comptimePrint("{d} FPS", .{fps.rate()}),
+        };
+        break :options list;
+    };
+    var id: []const u8 = @tagName(clock.fps);
+    const result = totemui.dropdown(@src(), .{ .label = "Catalog motion FPS", .value = &id, .options = &options }, .{});
+    if (result.changed) clock.fps = std.meta.stringToEnum(totemui.Fps, id).?;
 }

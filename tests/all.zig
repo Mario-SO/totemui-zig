@@ -6,6 +6,7 @@ test {
     _ = @import("clock.zig");
     _ = @import("command_menu.zig");
     _ = @import("counter.zig");
+    _ = @import("dropdown.zig");
     _ = @import("encoder.zig");
     _ = @import("fader.zig");
     _ = @import("gallery.zig");

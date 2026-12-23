@@ -295,11 +295,7 @@ fn drawList(src: std.lang.SourceLocation, props: Props, listed: Order, state: *S
         drawOption(&row.wd, command, found.letters, current);
     }
     if (group) |last| last.deinit();
-    // A click between the options leaves the keyboard with the field.
-    for (dvui.events()) |*event| {
-        if (event.evt != .mouse or event.evt.mouse.action != .focus) continue;
-        if (dvui.eventMatchSimple(event, scroll.data())) event.handle(@src(), scroll.data());
-    }
+    pick.keepFocus(scroll.data());
     return result;
 }
 

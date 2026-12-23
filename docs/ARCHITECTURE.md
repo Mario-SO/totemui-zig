@@ -38,6 +38,8 @@ Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`
 | `part` | Draws an optional part: caption, configured readout or custom region |
 | `layout` | Rows and columns with gaps, alignment and wrapping, as in CSS flex |
 | `control` | The focusable part of a signal: events in logical pixels, focus ring, double click |
+| `entry` | A line of editable text, on DVUI's text entry |
+| `pick` | Items of a list that leave the keyboard where it is |
 | `gesture` | One edit from start to commit, with Escape and slow drags |
 | `wheel` | Scrolling, turned into steps |
 | `pixels` | The painter: whole logical pixels, dithers, pixel art |

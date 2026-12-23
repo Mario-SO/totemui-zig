@@ -52,3 +52,11 @@ pub fn touch(wd: *dvui.WidgetData, disabled: bool) Touch {
     if (result.moved or result.clicked) dvui.refresh(null, @src(), wd.id);
     return result;
 }
+
+/// Keep the keyboard where it is when a click lands between the items. Call it after them.
+pub fn keepFocus(wd: *dvui.WidgetData) void {
+    for (dvui.events()) |*event| {
+        if (event.evt != .mouse or event.evt.mouse.action != .focus) continue;
+        if (dvui.eventMatchSimple(event, wd)) event.handle(@src(), wd);
+    }
+}
