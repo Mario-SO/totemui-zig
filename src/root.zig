@@ -140,6 +140,6 @@ test {
     _ = @import("internal/roving.zig");
     _ = @import("internal/timeline.zig");
     _ = @import("internal/trace.zig");
-    _ = @import("internal/wrap.zig");
-    _ = @import("internal/wheel.zig");
+    _ = @import("kit/wrap.zig");
+    _ = @import("kit/wheel.zig");
 }

@@ -93,6 +93,7 @@ geometry and behavior.
 - The `pressure` of a `TriggerPad` is always null, because DVUI's pointer events carry none. A pad that you stop
   drawing while it is held cannot report its release.
 - The text of a `ChatOutput` cannot be selected.
+- `Dropdown`, `Tree` and `CommandMenu` ignore case in Latin, Greek and Cyrillic. React does in every script.
 - The scrollbar of a `Log` shows whenever there is more than fits.
 - A disabled `Encoder` or `TriggerPad` mixes its colors with ink, where layers overlap, instead of being
   translucent as a whole.

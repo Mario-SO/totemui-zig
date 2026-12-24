@@ -14,7 +14,7 @@ const levels = @import("../internal/levels.zig");
 const range = @import("../internal/range.zig");
 const text = @import("../kit/text.zig");
 const timeline = @import("../internal/timeline.zig");
-const wrap = @import("../internal/wrap.zig");
+const wrap = @import("../kit/wrap.zig");
 const Layer = @import("../parallax.zig").Layer;
 const Painter = @import("../kit/pixels.zig").Painter;
 
@@ -240,6 +240,8 @@ fn contain(box: *layout.Flex) void {
 }
 
 fn drawBar(src: std.lang.SourceLocation, box: *layout.Flex, scroll: *dvui.ScrollInfo) void {
+    // DVUI's bar always takes the pointer, so a log that only decorates has none.
+    if (Layer.decorative()) return;
     var bar: dvui.ScrollBarWidget = undefined;
     bar.init(src, .{ .scroll_info = scroll, .focus_id = box.wd.id }, .{
         .min_size_content = .width(bar_width),

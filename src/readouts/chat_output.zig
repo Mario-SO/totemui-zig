@@ -9,7 +9,7 @@ const layout = @import("../kit/layout.zig");
 const live = @import("live.zig");
 const text = @import("../kit/text.zig");
 const timeline = @import("../internal/timeline.zig");
-const wrap = @import("../internal/wrap.zig");
+const wrap = @import("../kit/wrap.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 const Painter = @import("../kit/pixels.zig").Painter;
 

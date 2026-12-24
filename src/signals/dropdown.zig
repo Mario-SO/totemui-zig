@@ -130,9 +130,12 @@ const State = struct {
             state.index = null;
             return;
         };
+        const before = state.index;
         state.index = for (options, 0..) |option, i| {
             if (identity.hash(option.id) == id and !option.disabled) break i;
         } else chosen;
+        // Under the pointer the list stays put, but what the keyboard picks from must be in view.
+        if (state.keyed and state.index != before) state.follow = true;
     }
 
     fn remember(state: *State, options: []const Option) void {
@@ -381,7 +384,7 @@ fn drawList(
         current.* = if (top < current.*) top else @max(current.*, top + row_height - view);
     };
     state.follow = false;
-    const scroll = dvui.scrollArea(@src(), .{ .scroll_info = &state.scroll, .vertical_bar = .auto_overlay, .process_events_after = !Layer.decorative() }, .{
+    const scroll = dvui.scrollArea(@src(), .{ .scroll_info = &state.scroll, .vertical_bar = if (Layer.decorative()) .hide else .auto_overlay, .process_events_after = !Layer.decorative() }, .{
         .role = .none,
         .background = false,
         .rect = .{ .x = rim, .y = rim, .w = width - 2 * rim, .h = view },

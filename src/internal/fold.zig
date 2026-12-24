@@ -1,8 +1,9 @@
 //! Text without regard to case, for searches. The standard library folds ASCII only.
 const std = @import("std");
 
-/// A character in lower case: Latin-1, Latin Extended-A, Greek and Cyrillic. Both forms of the small
-/// sigma are one letter, and the dotted capital I is an i.
+/// A character in lower case: Greek, Cyrillic and the Latin letters of living languages, with those of
+/// Romanian and Vietnamese. Both forms of the small sigma are one letter, and the dotted capital I is
+/// an i.
 pub fn lower(character: u21) u21 {
     return switch (character) {
         'A'...'Z', 0xC0...0xD6, 0xD8...0xDE => character + 32,
@@ -11,6 +12,8 @@ pub fn lower(character: u21) u21 {
         0x139...0x148, 0x179...0x17E => character + (character & 1),
         0x130 => 'i',
         0x178 => 0xFF,
+        0x1A0, 0x1AF => character + 1,
+        0x200...0x21F, 0x1E00...0x1E95, 0x1EA0...0x1EFF => character | 1,
         0x386 => 0x3AC,
         0x388...0x38A => character + 37,
         0x38C => 0x3CC,
@@ -45,6 +48,7 @@ test "capitals become small letters, and everything else stays" {
         .{ "ĹĻĽĿŁŃŅŇ", "ĺļľŀłńņň" },
         .{ "ŊŌŒŠŶ", "ŋōœšŷ" },
         .{ "ŸŹŻŽ", "ÿźżž" },
+        .{ "ȘȚƠƯẠỆỸẀ", "șțơưạệỹẁ" },
         .{ "ΆΈΉΊΌΎΏ", "άέήίόύώ" },
         .{ "ΑΡΣΩΪΫ", "αρσωϊϋ" },
         .{ "ЀЏАЯ", "ѐџая" },

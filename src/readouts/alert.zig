@@ -9,7 +9,7 @@ const fit = @import("../internal/fit.zig");
 const layout = @import("../kit/layout.zig");
 const levels = @import("../internal/levels.zig");
 const text = @import("../kit/text.zig");
-const wrap = @import("../internal/wrap.zig");
+const wrap = @import("../kit/wrap.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 const Painter = @import("../kit/pixels.zig").Painter;
 

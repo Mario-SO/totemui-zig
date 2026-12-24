@@ -80,7 +80,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
     const arena = dvui.currentWindow().arena();
     var outside = frames.outside(opts);
     if (props.width == null and outside.expand == null) outside.expand = .horizontal;
-    const owner = dvui.parentGet().extendId(src, opts.idExtra());
+    const owner = frames.idOf(src, opts);
     const kept: []const u64 = switch (props.expanded) {
         .now => |ids| hashes(arena, ids),
         .initially => |ids| dvui.dataGetSlice(null, owner, "_open", []u64) orelse hashes(arena, ids),

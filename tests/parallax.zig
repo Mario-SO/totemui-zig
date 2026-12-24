@@ -59,6 +59,11 @@ const Mixed = struct {
     var ran = false;
     var log_id: dvui.Id = .zero;
 
+    const commands: [12]totemui.signals.command_menu.Command = commands: {
+        var list: [12]totemui.signals.command_menu.Command = undefined;
+        for (&list, 0..) |*command, i| command.* = .{ .id = &.{'a' + i}, .label = "RUN" };
+        break :commands list;
+    };
     const lines: [12]totemui.readouts.log.Entry = lines: {
         var entries: [12]totemui.readouts.log.Entry = undefined;
         for (&entries, 0..) |*entry, i| entry.* = .{ .id = i, .text = "LINE" };
@@ -77,10 +82,7 @@ const Mixed = struct {
             .value = .{ .buffer = &buffer },
             .om = .{ .label = .on },
         }, .{ .tag = "input" });
-        const menu = totemui.commandMenu(@src(), .{ .label = "Run", .commands = &.{
-            .{ .id = "one", .label = "ONE" },
-            .{ .id = "two", .label = "TWO" },
-        } }, .{ .tag = "menu" });
+        const menu = totemui.commandMenu(@src(), .{ .label = "Run", .commands = &commands }, .{ .tag = "menu" });
         if (menu.selected != null) ran = true;
         var rate: []const u8 = "a";
         _ = totemui.dropdown(@src(), .{
@@ -108,6 +110,11 @@ const Mixed = struct {
     }
 };
 
+fn scrolled() f32 {
+    const id = (dvui.testing.tagGet("log") catch unreachable).id;
+    return totemui.readouts.log.scrollOf(id).?.viewport.y;
+}
+
 test "nothing on a decorative layer takes the pointer" {
     var stage = try support.open();
     defer stage.deinit();
@@ -123,6 +130,12 @@ test "nothing on a decorative layer takes the pointer" {
         try std.testing.expectEqual(interactive, Mixed.ran);
         try std.testing.expectEqual(interactive, try Mixed.clicked("rate", 4, -12));
         try std.testing.expectEqual(interactive, try Mixed.clicked("log", 10, 10));
+        // Its scroll bar, over the handle: the log follows the end.
+        const bar = (try support.sizeOf("log")).w - 5;
+        try std.testing.expectEqual(interactive, try Mixed.clicked("log", bar, 40));
+        const before = scrolled();
+        _ = try Mixed.clicked("log", bar, 2);
+        try std.testing.expectEqual(interactive, scrolled() != before);
         try std.testing.expectEqual(interactive, try Mixed.clicked("tabs", 4, 34));
     }
 }

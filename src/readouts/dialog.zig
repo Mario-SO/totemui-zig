@@ -10,7 +10,7 @@ const theme = @import("../theme.zig");
 const controls = @import("../kit/control.zig");
 const layout = @import("../kit/layout.zig");
 const text = @import("../kit/text.zig");
-const wrap = @import("../internal/wrap.zig");
+const wrap = @import("../kit/wrap.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 const Painter = @import("../kit/pixels.zig").Painter;
 

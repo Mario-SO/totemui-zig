@@ -256,7 +256,7 @@ fn drawList(src: std.lang.SourceLocation, props: Props, listed: Order, state: *S
         state.follow = false;
         state.scroll.viewport.y = listed.follow(state.index, state.scroll.viewport.y, height);
     }
-    const scroll = dvui.scrollArea(src, .{ .scroll_info = &state.scroll, .vertical_bar = .auto_overlay, .process_events_after = !Layer.decorative() }, .{
+    const scroll = dvui.scrollArea(src, .{ .scroll_info = &state.scroll, .vertical_bar = if (Layer.decorative()) .hide else .auto_overlay, .process_events_after = !Layer.decorative() }, .{
         .role = .list_box,
         .label = .{ .text = props.label },
         .background = false,

@@ -261,3 +261,33 @@ test "an option that gets disabled under the highlight cannot be picked" {
     try std.testing.expectEqualStrings("b", Scene.rate);
     try std.testing.expectEqual(0, Scene.commits);
 }
+
+const Long = struct {
+    const Option = totemui.signals.dropdown.Option;
+    var options: [40]Option = undefined;
+    var rate: []const u8 = "";
+
+    fn frame() !dvui.App.Result {
+        _ = totemui.dropdown(@src(), .{ .label = "RATE", .value = &rate, .options = &options }, .{ .tag = "rate" });
+        return .ok;
+    }
+};
+
+test "the list scrolls to a highlight that moved with its option" {
+    var stage = try support.openAt(.{ .w = 400, .h = 200 });
+    defer stage.deinit();
+    const ids = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN";
+    for (&Long.options, 0..) |*option, i| option.* = .{ .id = ids[i..][0..1], .label = "OPTION" };
+    Long.rate = "a";
+    try support.settle(Long.frame);
+    try support.focus("rate", Long.frame);
+    try support.tap(.space, Long.frame);
+    try support.tap(.end, Long.frame);
+    std.mem.reverse(Long.Option, &Long.options);
+    for (0..2) |_| _ = try support.step(Long.frame);
+    // The highlight is the first row now. A click on the first row in view must be that one.
+    try support.moveTo("rate", 30, 27 + 2 + 2 + 10);
+    try testing.click(.left);
+    _ = try support.step(Long.frame);
+    try std.testing.expectEqualStrings("N", Long.rate);
+}

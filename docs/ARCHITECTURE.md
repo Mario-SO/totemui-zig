@@ -37,7 +37,7 @@ Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`
 The choices write the id of an item into your value: `value` of `Dropdown`, `Selector`, `Tabs` and
 `WheelSelector`, `selected` of `Tree` and `Table`, `selection` of `Scope`. That is the slice from the
 `options` or `rows` of this frame, not a copy, because nothing here owns memory. So ids must live as long
-as the value does.
+as the value does. In one list they are unique, like React keys: two items with one id are one widget to DVUI.
 
 Between frames a component keeps a hash of an id, never the slice. Items take their widget ids from
 their ids too, so focus and presses stay with an item when a list is sorted or filtered.
@@ -55,6 +55,9 @@ users.
 | `text` | Text in CSS line boxes |
 | `art` | Pixel art, and the library's own pictures |
 
+`wheel` (scrolling as steps, for `control`) and `wrap` (line breaking, for `text`) lie beside them but are
+not exported. `kit/` imports nothing from `internal/`.
+
 ## `internal/`
 
 | File | Job |
@@ -70,8 +73,6 @@ users.
 | `gesture` | One edit from start to commit, with Escape and slow drags |
 | `keys` | The keys of a slider, as in a range input |
 | `plot` | Several small controls on one plot: the pointer goes to the plot, the keyboard to them |
-| `wheel` | Scrolling, turned into steps |
-| `wrap` | Breaking text into lines, inside a word if it must |
 | `fold` | Text without regard to case, for searches |
 | `ring`, `anchor` | Crisp circles, and boxes centered on a point of a plot |
 | `glyph` | Pixel art as a widget |

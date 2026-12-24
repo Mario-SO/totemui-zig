@@ -27,5 +27,6 @@ Fixed:
 - `CommandMenu` keeps the highlight when text and arrow keys arrive in the same frame.
 - A `Fader` that is disabled during an edit restores the value instead of committing it.
 - The `above` and `leading` regions of a `TextInput` receive its real status.
-- Every control on a decorative `layer` ignores the pointer, also text fields, lists and logs.
+- Every control on a decorative `layer` ignores the pointer, also text fields, lists and logs. Their scroll
+  bars are not drawn there.
 - `Dropdown` and `CommandMenu` ignore case in Latin, Greek and Cyrillic when they search.

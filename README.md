@@ -73,7 +73,8 @@ Every component is a function that draws one frame: the call site, its `Props`, 
 - **Values that nothing else owns** can live with the widget: `totemui.local(@src(), f64, 70)`.
 - **Ids are borrowed.** A choice, such as the `value` of a `dropdown` or the `selected` of a `table`, is
   the id of an item, and picking one points your value at the slice you passed in `options` or `rows`.
-  Ids must therefore outlive the frame: use literals or memory of your own, not the frame's arena.
+  Ids must therefore outlive the frame: use literals or memory of your own, not the frame's arena. Within
+  one list they must be unique.
 
 The namespaces hold the types: `totemui.signals.fader.Props`, `totemui.readouts.meter.Fill`. For
 components of your own, `totemui.kit` has the layout, painter, text and focusable control that these
