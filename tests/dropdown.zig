@@ -11,6 +11,7 @@ const Scene = struct {
     var commits: usize = 0;
     var disabled = false;
     var labelled = false;
+    var flat = false;
     var top: f32 = 10;
     var hits: usize = 0;
 
@@ -27,6 +28,7 @@ const Scene = struct {
         commits = 0;
         disabled = false;
         labelled = false;
+        flat = false;
         top = 10;
         hits = 0;
     }
@@ -37,6 +39,7 @@ const Scene = struct {
             .value = &rate,
             .options = &options,
             .disabled = disabled,
+            .flat = flat,
             .om = .{ .label = if (labelled) .on else .off },
         }, .{ .tag = "rate", .rect = .{ .x = 10, .y = top, .w = 200, .h = 60 } });
         if (result.commit) |commit| {
@@ -53,6 +56,20 @@ const Scene = struct {
         try support.moveTo("rate", 30, 27 + 2 + 2 + 22 * index + 10);
     }
 };
+
+test "a flat one is a line of text, and opens the same list" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Scene.reset();
+    Scene.flat = true;
+    try support.settle(Scene.frame);
+    try std.testing.expectEqual(dvui.Size{ .w = 4 * 8 + 14, .h = 13 }, try support.sizeOf("rate"));
+    try support.click("rate", Scene.frame);
+    try support.moveTo("rate", 30, 13 + 2 + 2 + 10);
+    try testing.click(.left);
+    _ = try support.step(Scene.frame);
+    try std.testing.expectEqualStrings("a", Scene.rate);
+}
 
 test "a click opens the list, and another picks" {
     var stage = try support.open();

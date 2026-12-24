@@ -52,7 +52,7 @@ test "a fader's specimen moves the state that others share" {
     try std.testing.expectEqual(70, Scene.app.shared.level.gain);
 }
 
-test "a stub and its specimen say so together" {
+test "every component of the registry has a module" {
     const Component = struct {
         /// `XYPad` lives in `xy_pad.zig`.
         fn module(comptime name: []const u8) []const u8 {
@@ -71,18 +71,13 @@ test "a stub and its specimen say so together" {
         }
     };
     @setEvalBranchQuota(20_000);
-    var unfinished: usize = 0;
     inline for (gallery.registry.entries) |entry| {
         const family = switch (entry.stream) {
             .signal => totemui.signals,
             .readout => totemui.readouts,
             .helper => continue,
         };
-        // Every component of React has a module here, under a name anyone can guess.
-        const component = @field(family, Component.module(entry.name));
-        const stub = @hasDecl(component, "unfinished");
-        try std.testing.expectEqual(stub, @hasDecl(entry.Specimen, "unfinished"));
-        unfinished += @intFromBool(stub);
+        // Under a name anyone can guess.
+        try std.testing.expect(@hasDecl(family, Component.module(entry.name)));
     }
-    std.debug.print("{d} of 60 components are still stubs\n", .{unfinished});
 }

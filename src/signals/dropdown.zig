@@ -40,6 +40,8 @@ pub const Props = struct {
     disabled: bool = false,
     /// The theme's blue without one.
     arrow: ?dvui.Color = null,
+    /// Without a box: a line of blue text and the arrow. `fill` has no effect on it.
+    flat: bool = false,
     /// Fill the control with a tone and write on it in ink. The list stays as it is.
     fill: ?types.Tone = null,
     /// The text of the control.
@@ -84,10 +86,25 @@ fn read(props: Props) Reading {
     };
 }
 
-const height = 27;
-const pad_start = 9;
-const pad_end = 28;
 const arrow_width = 9;
+
+/// Where the parts of the control go.
+const Geometry = struct {
+    height: f32,
+    pad_start: f32,
+    pad_end: f32,
+    text_y: f32,
+    /// From the end of the control to the arrow.
+    arrow_end: f32,
+    arrow_y: f32,
+
+    const boxed: Geometry = .{ .height = 27, .pad_start = 9, .pad_end = 28, .text_y = 7, .arrow_end = 9, .arrow_y = 11 };
+    const flat: Geometry = .{ .height = 13, .pad_start = 0, .pad_end = 14, .text_y = 0, .arrow_end = 0, .arrow_y = 4 };
+
+    fn of(props: Props) Geometry {
+        return if (props.flat) flat else boxed;
+    }
+};
 
 const State = struct {
     open: bool = false,
@@ -105,11 +122,12 @@ const State = struct {
 fn drawControl(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetData, opts: dvui.Options) ?types.Source {
     const chosen = roving.find(props.options, props.value.*);
     const shown = if (chosen) |i| props.options[i].label else "";
-    const natural = pad_start + props.face.width(shown) + pad_end;
+    const geometry: Geometry = .of(props);
+    const natural = geometry.pad_start + props.face.width(shown) + geometry.pad_end;
     const defaults: dvui.Options = .{ .role = .combo_box };
     var control: controls.Control = undefined;
     control.init(src, .{
-        .size = .{ .w = if (opts.max_size_content) |most| @min(natural, most.w) else natural, .h = height },
+        .size = .{ .w = if (opts.max_size_content) |most| @min(natural, most.w) else natural, .h = geometry.height },
         .disabled = props.disabled,
         .keys = .{ .text = true },
     }, defaults.override(opts));
@@ -234,26 +252,32 @@ fn drawFace(control: *controls.Control, props: Props, shown: []const u8) void {
     const alpha = dvui.alpha(if (props.disabled) controls.disabled_alpha else 1);
     defer dvui.alphaSet(alpha);
     const tokens = theme.current();
+    const geometry: Geometry = .of(props);
+    const height = geometry.height;
     const rs = control.wd.contentRectScale();
     const width = control.wd.contentRect().w;
     const hot = control.hovered or control.pressed();
     var painter: Painter = .init(rs);
-    if (props.fill) |tone| {
+    if (props.flat) {
+        if (control.ring()) painter.border(-3, -3, width + 6, height + 6, 1, tokens.blue);
+    } else if (props.fill) |tone| {
         painter.rect(0, 0, width, height, if (hot or control.ring()) tokens.paper else theme.tone(tone));
     } else {
         painter.rect(0, 0, width, height, if (hot) tokens.panel else tokens.ink);
         painter.border(0, 0, width, height, 1, if (control.ring()) tokens.blue else if (hot) tokens.muted else tokens.line);
     }
+    const filled = props.fill != null and !props.flat;
+    const arrow = props.arrow orelse if (filled) tokens.ink else tokens.blue;
     // Five steps down to a point.
     for (0..5) |i| {
         const inset = pixels.number(i);
-        painter.rect(width - 9 - arrow_width + inset, 11 + inset, arrow_width - 2 * inset, 1, props.arrow orelse if (props.fill == null) tokens.blue else tokens.ink);
+        painter.rect(width - geometry.arrow_end - arrow_width + inset, geometry.arrow_y + inset, arrow_width - 2 * inset, 1, arrow);
     }
     painter.finish();
-    text.paintClipped(rs, shown, pad_start, 7, width - pad_start - pad_end, .{
-        .color = if (props.fill == null) tokens.paper else tokens.ink,
+    text.paintClipped(rs, shown, geometry.pad_start, geometry.text_y, width - geometry.pad_start - geometry.pad_end, .{
+        .color = if (props.flat and !hot) tokens.blue else if (filled) tokens.ink else tokens.paper,
         .face = props.face,
-        .dy = 1,
+        .dy = if (props.flat) 0 else 1,
     });
 }
 

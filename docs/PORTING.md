@@ -96,7 +96,7 @@ geometry and behavior.
 - The scrollbar of a `Log` shows whenever there is more than fits.
 - A disabled `Encoder` or `TriggerPad` mixes its colors with ink, where layers overlap, instead of being
   translucent as a whole.
-- The gallery's FPS menu is a boxed `Dropdown`. React strips it down to a line of text with CSS.
+- `.flat` strips a `Dropdown` down to a line of text, for headers. React's demo does it with CSS.
 
 ## The first view
 

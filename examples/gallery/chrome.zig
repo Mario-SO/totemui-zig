@@ -195,11 +195,12 @@ pub fn link(src: std.lang.SourceLocation, props: Link, opts: dvui.Options) bool 
 
 /// The frame rate of a clock, as a menu.
 pub fn fps(src: std.lang.SourceLocation, label: []const u8, clock: *totemui.Clock) void {
-    fpsWith(src, .{ .label = label }, clock);
+    fpsWith(src, .{ .label = label, .flat = true }, clock);
 }
 
 pub const Fps = struct {
     label: []const u8,
+    flat: bool = false,
     fill: ?totemui.Tone = null,
     face: totemui.text.Face = totemui.text.body,
 };
@@ -218,6 +219,7 @@ pub fn fpsWith(src: std.lang.SourceLocation, props: Fps, clock: *totemui.Clock) 
         .label = props.label,
         .value = &id,
         .options = &options,
+        .flat = props.flat,
         .fill = props.fill,
         .face = props.face,
     }, .{});

@@ -4,16 +4,17 @@ You need Zig 0.17.1. `zig build check test` must pass before a commit. Run `zig 
 
 ## Adding a component
 
-Every component already exists as a stub: its module, its function in `root.zig`, its entry in the
-gallery's registry. Porting one touches these files and no shared ones, so several people can work at
-the same time:
+A component is one module, one specimen and one test file, and a line in each index:
 
 | File | |
 | --- | --- |
-| `src/signals/<name>.zig` or `src/readouts/<name>.zig` | The component. Replace the whole stub |
-| `examples/gallery/specimens/<name>.zig` | Its specimen. Replace the whole stub |
+| `src/signals/<name>.zig` or `src/readouts/<name>.zig` | The component |
+| `examples/gallery/specimens/<name>.zig` | Its specimen |
 | `tests/<name>.zig` | Interaction tests |
-| `tests/all.zig` | One line, in alphabetical order |
+| `src/signals.zig` or `src/readouts.zig` | Its module |
+| `src/root.zig` | Its function |
+| `examples/gallery/registry.zig` | Its entry |
+| `tests/all.zig` | Its tests, in alphabetical order |
 
 1. Read the React original (`src/lib/**/<Name>.tsx` and `.css`), and the
    [checklist](docs/PORTING.md#checklist-for-a-component).
@@ -50,9 +51,7 @@ the same time:
    ```
 
    A readout skips the control and passes `opts` to its frame.
-4. Delete `pub const unfinished = true` from the component and from its specimen, together. A test
-   checks that they agree.
-5. Look at it: `zig build screenshot -- <name> out.png`, then with `maximal` for all optional parts.
+4. Look at it: `zig build screenshot -- <name> out.png`, then with `maximal` for all optional parts.
    The picture has two pixels for each CSS pixel. Compare it with the React demo.
 
 If two components need the same helper, put it in `src/internal/` with a test. Look there first:
