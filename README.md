@@ -14,6 +14,14 @@ concept, design and components for Svelte 5. This is an unofficial port of
 You need Zig 0.17. The first build downloads DVUI and, on Linux, what SDL needs. If a server does not
 answer, run it again.
 
+On Linux the build may stop with `unable to unpack tarball` at `libdecor-0.2.5.tar.gz`: GitLab sometimes
+serves that file as bzip2, which Zig cannot read under this name. Unpack it yourself and build again:
+
+```sh
+curl -L https://gitlab.freedesktop.org/libdecor/libdecor/-/archive/0.2.5/libdecor-0.2.5.tar.gz -o libdecor.tar
+tar -xf libdecor.tar && zig fetch ./libdecor-0.2.5
+```
+
 ```sh
 zig fetch --save=totemui git+https://github.com/Mario-SO/totemui-zig
 ```

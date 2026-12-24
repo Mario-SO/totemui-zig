@@ -25,14 +25,23 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-      # Some of the sources come from slow mirrors, so try more than once.
+      # Some of the sources come from slow mirrors, so try more than once. GitLab also serves
+      # bzip2 under some .tar.gz addresses, which Zig cannot unpack but tar can. Zig checks
+      # the hash of what tar unpacked before it uses it.
       - name: Fetch the dependencies
         shell: bash
         # Listing the steps configures the build, which is when the lazy ones are fetched.
         run: |
+          list() { zig build -l && zig build -l -Daccesskit=static; }
           for i in 1 2 3 4 5; do
-            zig build -l && zig build -l -Daccesskit=static && exit 0
-            sleep $((i * 10))
+            list 2>&1 | tee "$RUNNER_TEMP/fetch.log" && exit 0
+            for url in $(grep -o 'https://[^"]*\.tar\.gz' "$RUNNER_TEMP/fetch.log" | sort -u); do
+              source=$(mktemp -d)
+              curl -fL --retry 3 "$url" -o "$source.tar" &&
+                tar -xf "$source.tar" -C "$source" --strip-components=1 &&
+                zig fetch "$source" || true
+            done
+            sleep $((i * 5))
           done
           exit 1
       # The library, gallery and tools for this system, and the formatting.
