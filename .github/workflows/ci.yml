@@ -28,7 +28,13 @@ jobs:
       # Some of the sources come from slow mirrors, so try more than once.
       - name: Fetch the dependencies
         shell: bash
-        run: for i in 1 2 3 4 5; do zig build --fetch && exit 0; sleep $((i * 10)); done; exit 1
+        # Listing the steps configures the build, which is when the lazy ones are fetched.
+        run: |
+          for i in 1 2 3 4 5; do
+            zig build -l && zig build -l -Daccesskit=static && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
       # The library, gallery and tools for this system, and the formatting.
       - run: zig build check
       - run: zig build test

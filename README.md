@@ -11,7 +11,8 @@ concept, design and components for Svelte 5. This is an unofficial port of
 
 ## Quickstart
 
-You need Zig 0.17.
+You need Zig 0.17. The first build downloads DVUI and, on Linux, what SDL needs. If a server does not
+answer, run it again.
 
 ```sh
 zig fetch --save=totemui git+https://github.com/Mario-SO/totemui-zig
