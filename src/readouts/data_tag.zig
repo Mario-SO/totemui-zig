@@ -3,12 +3,12 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const number = @import("../internal/number.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const value = @import("value.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const State = enum { selected, idle, pinned };
 pub const Content = value.Content;

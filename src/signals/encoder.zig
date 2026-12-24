@@ -5,17 +5,19 @@ const types = @import("../types.zig");
 const access = @import("../internal/access.zig");
 const binding = @import("../readouts/binding.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const delta = @import("../readouts/delta.zig");
 const dim = @import("../internal/dim.zig");
 const frames = @import("../internal/frame.zig");
+const gestures = @import("../internal/gesture.zig");
+const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const part = @import("../internal/part.zig");
 const range = @import("../internal/range.zig");
 const value = @import("../readouts/value.zig");
-const Gesture = @import("../internal/gesture.zig").Gesture;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Travel = gestures.Travel;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Reading = struct {
     label: []const u8,
@@ -68,8 +70,12 @@ pub const Props = struct {
         return contract.check("encoder", range.setting(number, props.min, props.max, props.step));
     }
 
-    fn nudge(props: Props, from: f64, count: f64) f64 {
-        return contract.check("encoder", range.nudge(from, count, props.min, props.max, props.step, props.curve));
+    fn home(props: Props) ?f64 {
+        return props.settle(props.default_value orelse return null);
+    }
+
+    fn move(props: Props, from: f64, by: keys.Move) f64 {
+        return contract.check("encoder", by.from(from, props.min, props.max, props.step, props.curve));
     }
 
     fn read(props: Props, active: bool) Reading {
@@ -140,6 +146,11 @@ fn drawDetail(src: std.lang.SourceLocation, shown: ValueProps, prefix: []const u
     value.draw(src, detail, .{});
 }
 
+const Gesture = gestures.Gesture(f64, Travel);
+
+/// Steps that a page takes, whatever the range.
+const page = 10;
+
 const side = 56;
 
 fn drawControl(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Result {
@@ -154,7 +165,7 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) R
     defer control.deinit();
 
     const before = props.value.*;
-    const gesture = dvui.dataGetPtrDefault(null, control.wd.id, "_gesture", Gesture(f64), .{});
+    const gesture = dvui.dataGetPtrDefault(null, control.wd.id, "_gesture", Gesture, .{});
     // An edit that is cut short by disabling the control never happened.
     if (props.disabled) _ = gesture.finish(props.value, true);
     const commit = handle(&control, props, gesture);
@@ -170,18 +181,18 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) R
     return .{ .changed = props.value.* != before, .commit = commit, .reading = reading };
 }
 
-fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64)) ?types.Commit(f64) {
+fn handle(control: *controls.Control, props: Props, gesture: *Gesture) ?types.Commit(f64) {
     const target = props.value;
     var commit: ?types.Commit(f64) = null;
     while (control.next()) |input| switch (input) {
         .press => |pointer| {
             commit = gesture.finish(target, false) orelse commit;
             // The value turns with the pointer from where it is.
-            gesture.grab(props.settle(target.*), turn(pointer), 0, true);
+            gesture.begin(props.settle(target.*), .pointer, .grab(turn(pointer), 0, true));
         },
-        .drag => |pointer| if (gesture.is(.pointer)) {
-            const steps = @trunc(gesture.follow(turn(pointer), pointer.fine) / props.sensitivity);
-            target.* = props.nudge(gesture.edit.?.start, steps);
+        .drag => |pointer| if (gesture.dragging()) |drag| {
+            const steps = @trunc(drag.follow(turn(pointer), pointer.fine) / props.sensitivity);
+            target.* = props.move(gesture.edit.?.start, .{ .by = steps });
         },
         .release => if (gesture.is(.pointer)) {
             commit = gesture.finish(target, false) orelse commit;
@@ -189,7 +200,7 @@ fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64)) ?typ
         .cancel => if (gesture.is(.pointer)) {
             _ = gesture.finish(target, true);
         },
-        .double_click => commit = restore(props, gesture, .pointer) orelse commit,
+        .double_click => commit = gesture.set(target, props.settle(target.*), props.home(), .pointer) orelse commit,
         .key => |key| switch (key.code) {
             .escape => if (gesture.edit != null) {
                 control.consume();
@@ -197,37 +208,32 @@ fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64)) ?typ
             },
             .delete, .backspace => {
                 control.consume();
-                commit = restore(props, gesture, .keyboard) orelse commit;
+                commit = gesture.set(target, props.settle(target.*), props.home(), .keyboard) orelse commit;
             },
-            else => if (stride(props, key)) |move| {
+            else => if (keys.slide(key, page)) |move| {
                 control.consume();
                 if (gesture.is(.pointer)) continue;
                 if (gesture.is(.wheel)) commit = gesture.finish(target, false) orelse commit;
-                if (gesture.edit == null) gesture.begin(props.settle(target.*), .keyboard);
-                target.* = switch (move) {
-                    .to => |end| end,
-                    .by => |count| props.nudge(props.settle(target.*), count),
-                };
+                if (gesture.edit == null) gesture.begin(props.settle(target.*), .keyboard, .{});
+                target.* = props.move(props.settle(target.*), move);
             },
         },
-        .key_up => |key| if (gesture.is(.keyboard) and stride(props, key) != null) {
+        .key_up => |key| if (gesture.is(.keyboard) and keys.slide(key, page) != null) {
             commit = gesture.finish(target, false) orelse commit;
         },
         // Losing focus in the middle of a drag cancels it.
         .blur => commit = gesture.finish(target, gesture.is(.pointer)) orelse commit,
         .wheel => |count| if (gesture.edit == null or gesture.is(.wheel)) {
-            if (gesture.edit == null) gesture.begin(props.settle(target.*), .wheel);
-            target.* = props.nudge(props.settle(target.*), @floatFromInt(count));
+            if (gesture.edit == null) gesture.begin(props.settle(target.*), .wheel, .{});
+            target.* = props.move(props.settle(target.*), .{ .by = @floatFromInt(count) });
         },
         .wheel_end => if (gesture.is(.wheel)) {
             commit = gesture.finish(target, false) orelse commit;
         },
         .text => |string| {
             const typed = std.fmt.parseFloat(f64, string) catch continue;
-            if (!std.math.isFinite(typed) or gesture.edit != null) continue;
-            gesture.begin(props.settle(target.*), .text);
-            target.* = props.settle(typed);
-            commit = gesture.finish(target, false) orelse commit;
+            if (!std.math.isFinite(typed)) continue;
+            commit = gesture.set(target, props.settle(target.*), props.settle(typed), .text) orelse commit;
         },
     };
     return commit;
@@ -236,30 +242,6 @@ fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64)) ?typ
 /// Right and up both turn the value up.
 fn turn(pointer: controls.Pointer) f64 {
     return pointer.x - pointer.y;
-}
-
-/// Return to the default, as an edit of its own.
-fn restore(props: Props, gesture: *Gesture(f64), source: types.Source) ?types.Commit(f64) {
-    const default = props.default_value orelse return null;
-    if (gesture.edit != null) return null;
-    gesture.begin(props.settle(props.value.*), source);
-    props.value.* = props.settle(default);
-    return gesture.finish(props.value, false);
-}
-
-const Move = union(enum) { by: f64, to: f64 };
-
-fn stride(props: Props, key: dvui.Event.Key) ?Move {
-    if (key.mod.control() or key.mod.command() or key.mod.alt()) return null;
-    return switch (key.code) {
-        .left, .down => .{ .by = -1 },
-        .right, .up => .{ .by = 1 },
-        .page_down => .{ .by = -10 },
-        .page_up => .{ .by = 10 },
-        .home => .{ .to = props.min },
-        .end => .{ .to = props.max },
-        else => null,
-    };
 }
 
 /// A round shape as centered rectangles: half of the width, and half of the height.
@@ -320,6 +302,6 @@ test "the indicator reaches its tip one pixel at a time" {
 test "a page is ten steps at any range" {
     var number: f64 = 0;
     const props: Props = .{ .label = "MIX", .value = &number, .max = 1, .step = 0.01 };
-    const page: dvui.Event.Key = .{ .code = .page_up, .action = .down, .mod = .none };
-    try std.testing.expectEqual(Move{ .by = 10 }, stride(props, page).?);
+    const key: dvui.Event.Key = .{ .code = .page_up, .action = .down, .mod = .none };
+    try std.testing.expectEqual(0.1, props.move(0, keys.slide(key, page).?));
 }

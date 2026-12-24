@@ -5,17 +5,18 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const frames = @import("../internal/frame.zig");
+const gestures = @import("../internal/gesture.zig");
 const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const plot = @import("../internal/plot.zig");
 const position = @import("../internal/position.zig");
 const range = @import("../internal/range.zig");
 const value = @import("../readouts/value.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 /// Attack, decay and release in seconds. Sustain is a level from 0 to 1.
 pub const Shape = struct { attack: f64, decay: f64, sustain: f64, release: f64 };
@@ -206,13 +207,12 @@ fn setPercent(shape: *Shape, stage: Stage, place: f64, span: f64) void {
 
 const Drag = struct {
     stage: Stage,
-    initial: Shape,
     /// The last pointer, and the place it has led to.
     pointer: types.Point,
     at: types.Point,
 };
 
-const State = struct { drag: ?Drag = null };
+const Gesture = gestures.Gesture(Shape, Drag);
 
 fn drawControl(src: std.lang.SourceLocation, props: Props, width: u31, height: u31, opts: dvui.Options) Result {
     const size: dvui.Size = .{ .w = @floatFromInt(width), .h = @floatFromInt(height) };
@@ -221,8 +221,10 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, width: u31, height: u
     var surface: controls.Control = undefined;
     surface.init(@src(), .{ .size = size, .disabled = props.disabled }, plot.cover(size, opts));
     defer surface.deinit();
-    const state = dvui.dataGetPtrDefault(null, surface.wd.id, "_envelope", State, .{});
+    const gesture = dvui.dataGetPtrDefault(null, surface.wd.id, "_envelope", Gesture, .{});
     const before = props.value.*;
+    // An edit that is cut short by disabling the control never happened.
+    if (props.disabled) _ = gesture.finish(props.value, true);
     var commit: ?types.Commit(Shape) = null;
     var target: Stage = .attack;
 
@@ -230,18 +232,17 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, width: u31, height: u
         .press => |pointer| {
             const curve: Curve = .of(props.value.*, props.span, width, height);
             target = curve.nearest(pointer);
-            state.drag = .{
+            gesture.begin(props.value.*, .pointer, .{
                 .stage = target,
-                .initial = props.value.*,
                 .pointer = .{ .x = pointer.x, .y = pointer.y },
                 .at = .{ .x = switch (target) {
                     .attack => travel(props.value.attack, props.span),
                     .decay, .sustain => travel(props.value.decay, props.span),
                     .release => travel(props.value.release, props.span),
                 }, .y = props.value.sustain },
-            };
+            });
         },
-        .drag => |pointer| if (state.drag) |*drag| {
+        .drag => |pointer| if (gesture.dragging()) |drag| {
             const curve: Curve = .of(props.value.*, props.span, width, height);
             const rate: f64 = if (pointer.fine) range.fine else 1;
             drag.at.x += (pointer.x - drag.pointer.x) / @as(f64, @floatFromInt(curve.quarter)) * rate;
@@ -257,11 +258,8 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, width: u31, height: u
                 .release => props.value.release = seconds,
             }
         },
-        .release => if (state.drag) |drag| {
-            state.drag = null;
-            if (!std.meta.eql(props.value.*, drag.initial)) commit = .{ .value = props.value.*, .source = .pointer };
-        },
-        .cancel => cancel(state, props.value),
+        .release => commit = gesture.finish(props.value, false) orelse commit,
+        .cancel => _ = gesture.finish(props.value, true),
         else => {},
     };
 
@@ -280,7 +278,7 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, width: u31, height: u
         });
         defer control.deinit();
         if (stage == target) plot.handOver(&surface, &control);
-        if (handle(&control, props, state, stage)) commit = .{ .value = props.value.*, .source = .keyboard };
+        if (handle(&control, props, gesture, stage)) commit = .{ .value = props.value.*, .source = .keyboard };
         if (control.focused()) held = stage;
         ring = ring or control.ring();
         access.range(&control.wd, .{
@@ -293,7 +291,7 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, width: u31, height: u
         access.valueText(&control.wd, reads(props.value.*, stage));
     }
 
-    if (state.drag) |drag| held = drag.stage;
+    if (gesture.edit) |edit| held = edit.drag.stage;
     paint(surface.wd.contentRectScale(), props, .of(props.value.*, props.span, width, height), .{
         .width = width,
         .height = height,
@@ -304,25 +302,25 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, width: u31, height: u
     return .{
         .changed = !std.meta.eql(props.value.*, before),
         .commit = commit,
-        .reading = props.read(state.drag != null),
+        .reading = props.read(gesture.live()),
     };
 }
 
 /// Returns whether a key or assistive technology moved the stage.
-fn handle(control: *controls.Control, props: Props, state: *State, stage: Stage) bool {
+fn handle(control: *controls.Control, props: Props, gesture: *Gesture, stage: Stage) bool {
     var moved = false;
     while (control.next()) |input| {
         const current = percent(props.value.*, stage, props.span);
         const next = next: switch (input) {
             .key => |key| {
-                if (key.code == .escape and state.drag != null) {
+                if (key.code == .escape and gesture.edit != null) {
                     control.consume();
-                    cancel(state, props.value);
+                    _ = gesture.finish(props.value, true);
                     continue;
                 }
                 const move = keys.slide(key, keys.pageOf(0, 100, 1)) orelse continue;
                 control.consume();
-                break :next contract.check("envelope", move.from(current, 0, 100, 1));
+                break :next contract.check("envelope", move.from(current, 0, 100, 1, .linear));
             },
             .text => |string| {
                 const typed = std.fmt.parseFloat(f64, string) catch continue;
@@ -335,12 +333,6 @@ fn handle(control: *controls.Control, props: Props, state: *State, stage: Stage)
         moved = true;
     }
     return moved;
-}
-
-fn cancel(state: *State, target: *Shape) void {
-    const drag = state.drag orelse return;
-    state.drag = null;
-    target.* = drag.initial;
 }
 
 const Look = struct { width: i32, height: i32, held: ?Stage, hovered: bool, ring: bool };

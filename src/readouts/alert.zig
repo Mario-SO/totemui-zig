@@ -6,12 +6,12 @@ const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const button = @import("../signals/button.zig");
 const fit = @import("../internal/fit.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const levels = @import("../internal/levels.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const wrap = @import("../internal/wrap.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const LogLevel = levels.LogLevel;
 

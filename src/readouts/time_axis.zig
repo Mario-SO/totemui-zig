@@ -5,12 +5,12 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const contract = @import("../internal/contract.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const time = @import("time.zig");
 const timeline = @import("../internal/timeline.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Ticks = enum { none, major };
 

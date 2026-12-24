@@ -1,7 +1,7 @@
 //! The printed cap of a key.
 const std = @import("std");
 const dvui = @import("dvui");
-const text = @import("text.zig");
+const text = @import("../kit/text.zig");
 const theme = @import("../theme.zig");
 const types = @import("../types.zig");
 

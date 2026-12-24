@@ -8,7 +8,7 @@ const App = @import("root.zig").App;
 const View = views.View;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const theme = totemui.theme;
 
 const index_width = 188;
@@ -112,7 +112,7 @@ fn drawIndex(app: *App, opts: dvui.Options) void {
             }
         };
     }
-    totemui.text.draw(@src(), "COMPOSITIONS", .{ .color = theme.tone(.muted) }, .{ .margin = .{ .y = 10, .h = 3 } });
+    totemui.kit.text.draw(@src(), "COMPOSITIONS", .{ .color = theme.tone(.muted) }, .{ .margin = .{ .y = 10, .h = 3 } });
     inline for (compositions, 0..) |composition, i| {
         var wd: dvui.WidgetData = undefined;
         const followed = chrome.link(@src(), .{
@@ -229,7 +229,7 @@ fn drawGrid(app: *App, comptime stream: registry.Stream) void {
 
 /// The top and left borders of the grid. Every cell brings its right and bottom ones.
 fn drawEdges(wd: *dvui.WidgetData, width: f32) void {
-    var painter: totemui.pixels.Painter = .init(wd.borderRectScale());
+    var painter: totemui.kit.pixels.Painter = .init(wd.borderRectScale());
     painter.rect(0, 0, width + 1, 1, theme.current().line);
     painter.rect(0, 0, 1, wd.borderRect().h, theme.current().line);
     painter.finish();
@@ -263,7 +263,7 @@ fn drawCell(app: *App, comptime entry: registry.Entry, index: usize, width: f32)
         {
             const name = layout.row(@src(), .{ .gap = 4 }, .{});
             defer name.deinit();
-            totemui.text.draw(@src(), comptime chrome.capitals(entry.name), .{ .color = theme.tone(.paper) }, .{});
+            totemui.kit.text.draw(@src(), comptime chrome.capitals(entry.name), .{ .color = theme.tone(.paper) }, .{});
             chrome.note(@src(), entry.code);
         }
         const reset = totemui.button(@src(), .{ .action = "RESET" }, .{ .label = .{ .text = "Reset " ++ entry.name } });
@@ -277,7 +277,7 @@ fn drawCell(app: *App, comptime entry: registry.Entry, index: usize, width: f32)
 fn drawCellEdges(wd: *dvui.WidgetData) void {
     const size = wd.borderRect().size();
     const line = theme.current().line;
-    var painter: totemui.pixels.Painter = .init(wd.borderRectScale());
+    var painter: totemui.kit.pixels.Painter = .init(wd.borderRectScale());
     painter.rect(size.w - 1, 0, 1, size.h, line);
     painter.rect(0, size.h - 1, size.w, 1, line);
     painter.finish();

@@ -3,10 +3,10 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const number = @import("../internal/number.zig");
 const part = @import("../internal/part.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const value = @import("value.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 

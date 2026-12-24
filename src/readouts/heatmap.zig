@@ -5,12 +5,13 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const contract = @import("../internal/contract.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const identity = @import("../internal/identity.zig");
+const layout = @import("../kit/layout.zig");
 const number = @import("../internal/number.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const Layer = @import("../parallax.zig").Layer;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Row = struct {
     id: []const u8,
@@ -103,7 +104,7 @@ fn drawTable(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui.O
 
     const pointer = pointerOver(&table.wd);
     for (props.rows, 0..) |row, y| {
-        const line = layout.row(@src(), .{}, .{ .id_extra = y, .role = .row, .label = .{ .text = row.label }, .rect = .{
+        const line = layout.row(@src(), .{}, .{ .id_extra = identity.extra(row.id), .role = .row, .label = .{ .text = row.label }, .rect = .{
             .y = header + height * @as(f32, @floatFromInt(y)),
             .w = width,
             .h = height,
@@ -135,7 +136,7 @@ fn drawTable(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui.O
                 .active_rect = rs.r,
                 .position = .vertical,
                 .delay = tooltip_micros,
-            }, "{s} {s}: {s}", .{ row.label, column, words }, .{ .id_extra = y * props.columns.len + x });
+            }, "{s} {s}: {s}", .{ row.label, column, words }, .{ .id_extra = x });
         }
     }
 }

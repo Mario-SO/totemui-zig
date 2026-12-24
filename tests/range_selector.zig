@@ -139,3 +139,16 @@ test "Escape and disabling restore the interval" {
     try Loop.release();
     try std.testing.expectEqual(0, Loop.commits.items.len);
 }
+
+test "disabling in the middle of a held key restores the interval" {
+    var stage = try Loop.start(1);
+    defer Loop.finish(&stage);
+    try support.focus("loop", Loop.frame);
+    try support.hold(.right, .none);
+    _ = try support.step(Loop.frame);
+    try Loop.expect(13, 36);
+    Loop.disabled = true;
+    for (0..2) |_| _ = try support.step(Loop.frame);
+    try Loop.expect(12, 36);
+    try std.testing.expectEqual(0, Loop.commits.items.len);
+}

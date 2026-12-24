@@ -24,7 +24,7 @@ const Scene = struct {
     }
 
     fn frame() !dvui.App.Result {
-        const page = totemui.layout.column(@src(), .{ .gap = 4 }, .{});
+        const page = totemui.kit.layout.column(@src(), .{ .gap = 4 }, .{});
         defer page.deinit();
         if (totemui.button(@src(), .{ .action = "ASK" }, .{ .tag = "ask" }).clicked != null) open = true;
         if (totemui.button(@src(), .{ .action = "BEHIND" }, .{ .tag = "behind" }).clicked != null) behind += 1;
@@ -35,7 +35,7 @@ const Scene = struct {
             .actions = .plain(drawActions),
         }, .{ .tag = "dialog" }) orelse return .ok;
         defer dialog.deinit();
-        for (0..rows) |i| totemui.text.draw(@src(), "Really?", .{ .color = totemui.theme.tone(.paper), .line = 16 }, .{ .id_extra = i });
+        for (0..rows) |i| totemui.kit.text.draw(@src(), "Really?", .{ .color = totemui.theme.tone(.paper), .line = 16 }, .{ .id_extra = i });
         const inner = totemui.dialog(@src(), .{ .title = "SURE", .open = &nested }, .{ .tag = "inner" }) orelse return .ok;
         inner.deinit();
         return .ok;

@@ -5,8 +5,8 @@ const chrome = @import("../chrome.zig");
 const Shared = @import("../shared.zig").Shared;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
-const Painter = totemui.pixels.Painter;
+const layout = totemui.kit.layout;
+const Painter = totemui.kit.pixels.Painter;
 
 pub const State = struct {
     input: enum { pointer, manual } = .pointer,

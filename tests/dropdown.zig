@@ -14,6 +14,7 @@ const Scene = struct {
     var flat = false;
     var top: f32 = 10;
     var hits: usize = 0;
+    var shown: []const totemui.signals.dropdown.Option = &options;
 
     const options = [_]totemui.signals.dropdown.Option{
         .{ .id = "a", .label = "ALPHA" },
@@ -31,13 +32,14 @@ const Scene = struct {
         flat = false;
         top = 10;
         hits = 0;
+        shown = &options;
     }
 
     fn frame() !dvui.App.Result {
         const result = totemui.dropdown(@src(), .{
             .label = "RATE",
             .value = &rate,
-            .options = &options,
+            .options = shown,
             .disabled = disabled,
             .flat = flat,
             .om = .{ .label = if (labelled) .on else .off },
@@ -197,4 +199,65 @@ test "the label reaches the control, unless it is disabled" {
     try testing.click(.left);
     _ = try support.step(Scene.frame);
     try std.testing.expectEqualStrings("b", Scene.rate);
+}
+
+/// Open the list with the keyboard and walk to the last option.
+fn walkToTheEnd() !void {
+    try support.settle(Scene.frame);
+    try support.focus("rate", Scene.frame);
+    try support.tap(.space, Scene.frame);
+    try support.tap(.end, Scene.frame);
+}
+
+test "the highlight follows its option when the list changes order" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Scene.reset();
+    try walkToTheEnd();
+    Scene.shown = &.{ Scene.options[3], Scene.options[0], Scene.options[1] };
+    try support.tap(.enter, Scene.frame);
+    try std.testing.expectEqualStrings("d", Scene.rate);
+}
+
+test "an option that leaves the open list cannot be picked" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Scene.reset();
+    try walkToTheEnd();
+    Scene.shown = Scene.options[0..3];
+    try support.tap(.enter, Scene.frame);
+    try std.testing.expectEqualStrings("b", Scene.rate);
+    try std.testing.expectEqual(0, Scene.commits);
+
+    // The arrows go on from the selected option.
+    Scene.shown = &Scene.options;
+    try walkToTheEnd();
+    Scene.shown = Scene.options[0..2];
+    try support.tap(.up, Scene.frame);
+    try support.tap(.enter, Scene.frame);
+    try std.testing.expectEqualStrings("a", Scene.rate);
+}
+
+test "an open list can become empty" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Scene.reset();
+    try walkToTheEnd();
+    Scene.shown = &.{};
+    for ([_]dvui.enums.Key{ .down, .up, .page_down, .end, .enter }) |code| try support.tap(code, Scene.frame);
+    try std.testing.expectEqualStrings("b", Scene.rate);
+    try std.testing.expectEqual(0, Scene.commits);
+}
+
+test "an option that gets disabled under the highlight cannot be picked" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Scene.reset();
+    try walkToTheEnd();
+    var changed = Scene.options;
+    changed[3].disabled = true;
+    Scene.shown = &changed;
+    try support.tap(.enter, Scene.frame);
+    try std.testing.expectEqualStrings("b", Scene.rate);
+    try std.testing.expectEqual(0, Scene.commits);
 }

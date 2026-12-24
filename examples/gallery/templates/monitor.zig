@@ -4,10 +4,10 @@ const totemui = @import("totemui");
 const kit = @import("kit.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const Command = totemui.signals.command_menu.Command;
 const Node = totemui.signals.tree.Node;
-const text = totemui.text;
+const text = totemui.kit.text;
 const theme = totemui.theme;
 
 const Service = enum {

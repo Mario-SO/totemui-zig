@@ -1,7 +1,7 @@
 //! Drawing the optional parts of a component.
 const std = @import("std");
 const dvui = @import("dvui");
-const layout = @import("layout.zig");
+const layout = @import("../kit/layout.zig");
 const types = @import("../types.zig");
 const label = @import("../readouts/label.zig");
 

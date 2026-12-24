@@ -9,7 +9,7 @@ const panel = @import("panel.zig");
 const Section = @import("place.zig").Section;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const theme = totemui.theme;
 const State = panel.State;
 

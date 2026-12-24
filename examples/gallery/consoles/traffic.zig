@@ -6,11 +6,11 @@ const frames = @import("console.zig");
 const motion = @import("motion.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const theme = totemui.theme;
 const print = frames.print;
 const Conflicts = airspace.Conflicts;
-const Painter = totemui.pixels.Painter;
+const Painter = totemui.kit.pixels.Painter;
 const Plot = totemui.readouts.scope.Plot;
 const Point = totemui.Point;
 const State = airspace.State;
@@ -339,7 +339,7 @@ fn drawClass(face: totemui.signals.selector.Face) void {
         .shape = if (every) .outline else std.meta.stringToEnum(totemui.readouts.marker.Shape, face.option.id).?,
         .tone = if (!face.checked) .muted else if (every) .paper else .pink,
     }, .{});
-    totemui.text.draw(@src(), face.option.label, .{
+    totemui.kit.text.draw(@src(), face.option.label, .{
         .color = if (face.checked) theme.current().ink else theme.tone(.paper),
     }, .{});
 }

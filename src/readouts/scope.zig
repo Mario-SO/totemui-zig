@@ -7,16 +7,17 @@ const access = @import("../internal/access.zig");
 const anchor = @import("../internal/anchor.zig");
 const blip = @import("blip.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const depth = @import("../parallax.zig");
+const frames = @import("../internal/frame.zig");
 const grid = @import("grid.zig");
-const layout = @import("../internal/layout.zig");
+const identity = @import("../internal/identity.zig");
+const layout = @import("../kit/layout.zig");
 const position = @import("../internal/position.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const Clock = @import("../clock.zig").Clock;
-const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 const Pixel = position.Pixel;
 const Point = types.Point;
@@ -79,8 +80,8 @@ pub const Props = struct {
     size: f64 = position.plot_size,
     /// The id of the selected blip.
     selected: ?[]const u8 = null,
-    /// Point this at your selection to make every blip a button. The scope writes ids here, and
-    /// reads them from here instead of `selected`.
+    /// Point this at your selection to make every blip a button. The scope writes ids of
+    /// `blips` here, slices that must outlive the frame, and reads them from here instead of `selected`.
     selection: ?*?[]const u8 = null,
     /// Draw vectors, zones or callouts in plot pixels. They sit under the blips and ignore the
     /// pointer.
@@ -102,12 +103,12 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
 
     const state = dvui.dataGetPtrDefault(
         null,
-        dvui.parentGet().extendId(src, opts.idExtra()),
+        frames.idOf(src, opts),
         "_scope",
         State,
         .{ .clock = .init(.fps15), .phase = 0 },
     );
-    var frame: Frame(Reading) = .init(src, "Scope", props.regions, read(props, state), opts);
+    var frame: frames.Frame(Reading) = .init(src, "Scope", props.regions, read(props, state), opts);
     defer frame.deinit();
     const box = layout.row(@src(), .{}, .{
         .name = "Scope plot",
@@ -202,7 +203,7 @@ const tag_height = 15;
 /// Let every blip handle the pointer and the keyboard. A blip on top of others comes first.
 fn press(arena: std.mem.Allocator, props: Props, plot: Plot, selection: *?[]const u8) []controls.Control {
     const buttons = arena.alloc(controls.Control, props.blips.len) catch return &.{};
-    for (buttons, props.blips, 0..) |*button, shown, i| {
+    for (buttons, props.blips) |*button, shown| {
         const at = plot.project(shown.point);
         const name = shown.label orelse shown.tag orelse shown.id;
         var area = face(at);
@@ -211,7 +212,7 @@ fn press(arena: std.mem.Allocator, props: Props, plot: Plot, selection: *?[]cons
             area = area.unionWith(tagRect(plot, at, text.body.width(tag)));
         };
         button.init(@src(), .{ .size = .{} }, .{
-            .id_extra = i,
+            .id_extra = identity.extra(shown.id),
             .rect = area,
             .label = .{ .text = arena.print("Select {s}", .{name}) catch name },
         });

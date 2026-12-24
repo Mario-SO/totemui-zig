@@ -27,7 +27,7 @@ const Scene = struct {
     }
 
     fn frame() !dvui.App.Result {
-        const column = totemui.layout.column(@src(), .{ .gap = 10 }, .{});
+        const column = totemui.kit.layout.column(@src(), .{ .gap = 10 }, .{});
         defer column.deinit();
         result = totemui.textInput(@src(), .{
             .label = "Message",

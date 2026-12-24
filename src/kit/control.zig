@@ -17,7 +17,7 @@
 const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
-const wheel = @import("wheel.zig");
+const wheel = @import("../internal/wheel.zig");
 const theme = @import("../theme.zig");
 const Layer = @import("../parallax.zig").Layer;
 const Painter = @import("pixels.zig").Painter;
@@ -109,6 +109,7 @@ pub const disabled_alpha = 0.44;
 
 /// Whether the pointer is over a widget that shows it without being a control itself.
 pub fn pointerInside(wd: *const dvui.WidgetData) bool {
+    if (Layer.decorative()) return false;
     const mouse = dvui.currentWindow().mouse_pt;
     return wd.borderRectScale().r.contains(mouse) and dvui.clipGet().contains(mouse);
 }

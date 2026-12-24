@@ -1,7 +1,7 @@
 //! Content centered on a point, as `translate(-50%, -50%)` does in CSS.
 const std = @import("std");
 const dvui = @import("dvui");
-const layout = @import("layout.zig");
+const layout = @import("../kit/layout.zig");
 
 /// A container whose middle sits on a point of its parent, whatever size its content turns out to
 /// have. It takes no room in the parent. The corner lands on a whole pixel, half ones going up.

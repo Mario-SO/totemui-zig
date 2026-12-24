@@ -6,12 +6,13 @@ const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const binding = @import("../readouts/binding.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const frames = @import("../internal/frame.zig");
+const gestures = @import("../internal/gesture.zig");
 const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const part = @import("../internal/part.zig");
 const plot = @import("../internal/plot.zig");
 const range = @import("../internal/range.zig");
@@ -19,7 +20,7 @@ const scale = @import("../readouts/scale.zig");
 const sparkline = @import("../readouts/sparkline.zig");
 const timeline = @import("../internal/timeline.zig");
 const value = @import("../readouts/value.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 const Interval = types.Interval;
 
@@ -113,14 +114,18 @@ pub const Props = struct {
     }
 
     fn change(props: Props, thumb: Thumb, next: f64) void {
-        var current = props.settle(props.value.*);
+        props.value.* = props.changed(props.settle(props.value.*), thumb, next);
+    }
+
+    fn changed(props: Props, from: Interval, thumb: Thumb, next: f64) Interval {
+        var current = from;
         const room = props.travel(current, thumb);
         const settled = std.math.clamp(props.snap(next), room.start, room.end);
         switch (thumb) {
             .start => current.start = settled,
             .end => current.end = settled,
         }
-        props.value.* = current;
+        return current;
     }
 
     fn pixel(props: Props, number: f64, rail: u31) i32 {
@@ -215,33 +220,11 @@ fn timestamp(arena: std.mem.Allocator, number: f64) std.mem.Allocator.Error![]co
 
 const Thumb = enum { start, end };
 
-const Gesture = struct {
-    initial: Interval,
+const Gesture = gestures.Gesture(Interval, struct {
     thumb: Thumb,
-    source: types.Source,
     /// Both ends are at the pointer, so the first movement picks one.
     coincident: bool = false,
-};
-
-const State = struct {
-    gesture: ?Gesture = null,
-
-    fn is(state: *const State, source: types.Source) bool {
-        return if (state.gesture) |gesture| gesture.source == source else false;
-    }
-
-    fn finish(state: *State, props: Props, cancel: bool) ?types.Commit(Interval) {
-        const gesture = state.gesture orelse return null;
-        state.gesture = null;
-        if (cancel) {
-            props.value.* = gesture.initial;
-            return null;
-        }
-        const settled = props.settle(props.value.*);
-        if (std.meta.eql(settled, gesture.initial)) return null;
-        return .{ .value = settled, .source = gesture.source };
-    }
-};
+});
 
 const height = 20;
 
@@ -255,42 +238,41 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: u31, opts: dvui
     defer surface.deinit();
 
     const before = props.value.*;
-    const state = dvui.dataGetPtrDefault(null, surface.wd.id, "_range", State, .{});
+    const gesture = dvui.dataGetPtrDefault(null, surface.wd.id, "_range", Gesture, .{});
+    // An edit that is cut short by disabling the control never happened.
+    if (props.disabled) _ = gesture.finish(props.value, true);
     var commit: ?types.Commit(Interval) = null;
     // The focus moves to the thumb that the pointer took. It starts out on the first one.
     var target: Thumb = .start;
     while (surface.next()) |input| switch (input) {
         .press => |pointer| {
-            commit = state.finish(props, false) orelse commit;
+            commit = gesture.finish(props.value, false) orelse commit;
             const next = props.under(pointer.x, rail);
             const initial = props.settle(props.value.*);
             target = if (next <= (initial.start + initial.end) / 2) .start else .end;
-            state.gesture = .{
-                .initial = initial,
+            gesture.begin(initial, .pointer, .{
                 .thumb = target,
-                .source = .pointer,
                 .coincident = initial.start == initial.end and props.snap(next) == initial.start,
-            };
+            });
             props.change(target, next);
         },
-        .drag => |pointer| if (state.is(.pointer)) {
-            const gesture = &state.gesture.?;
+        .drag => |pointer| if (gesture.dragging()) |drag| {
             const next = props.under(pointer.x, rail);
-            if (gesture.coincident) {
+            if (drag.coincident) {
                 const start = props.settle(props.value.*).start;
                 if (props.snap(next) == start) continue;
-                gesture.thumb = if (next < start) .start else .end;
-                gesture.coincident = false;
+                drag.thumb = if (next < start) .start else .end;
+                drag.coincident = false;
                 dvui.focusWidget(surface.wd.id, null, null);
             }
-            target = gesture.thumb;
+            target = drag.thumb;
             props.change(target, next);
         },
-        .release => if (state.is(.pointer)) {
-            commit = state.finish(props, false) orelse commit;
+        .release => if (gesture.is(.pointer)) {
+            commit = gesture.finish(props.value, false) orelse commit;
         },
-        .cancel => if (state.is(.pointer)) {
-            _ = state.finish(props, true);
+        .cancel => if (gesture.is(.pointer)) {
+            _ = gesture.finish(props.value, true);
         },
         else => {},
     };
@@ -308,7 +290,7 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: u31, opts: dvui
         });
         defer control.deinit();
         if (thumb == target) plot.handOver(&surface, &control);
-        commit = handle(&control, props, state, thumb) orelse commit;
+        commit = handle(&control, props, gesture, thumb) orelse commit;
         ring = ring or control.ring();
         const current = props.settle(props.value.*);
         const room = props.travel(current, thumb);
@@ -320,9 +302,7 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: u31, opts: dvui
             .editable = !props.disabled,
         });
     }
-    if (props.disabled) _ = state.finish(props, true);
-
-    const reading = props.read(state.gesture != null);
+    const reading = props.read(gesture.live());
     paint(surface.wd.contentRectScale(), props, reading, rail, .{
         .ring = ring and !reading.active,
         .hot = surface.hovered and !ring and !reading.active,
@@ -330,20 +310,20 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: u31, opts: dvui
     return .{ .changed = !std.meta.eql(props.value.*, before), .commit = commit, .reading = reading };
 }
 
-fn handle(control: *controls.Control, props: Props, state: *State, thumb: Thumb) ?types.Commit(Interval) {
+fn handle(control: *controls.Control, props: Props, gesture: *Gesture, thumb: Thumb) ?types.Commit(Interval) {
     var commit: ?types.Commit(Interval) = null;
     while (control.next()) |input| switch (input) {
         .key => |key| if (key.code == .escape) {
-            if (state.gesture == null) continue;
+            if (gesture.edit == null) continue;
             control.consume();
-            _ = state.finish(props, true);
+            _ = gesture.finish(props.value, true);
         } else {
             const current = props.settle(props.value.*);
             const room = props.travel(current, thumb);
             const move = keys.slide(key, keys.pageOf(room.start, room.end, props.step)) orelse continue;
             control.consume();
-            if (state.is(.pointer)) continue;
-            if (state.gesture == null) state.gesture = .{ .initial = current, .thumb = thumb, .source = .keyboard };
+            if (gesture.is(.pointer)) continue;
+            if (gesture.edit == null) gesture.begin(current, .keyboard, .{ .thumb = thumb });
             const now = if (thumb == .start) current.start else current.end;
             props.change(thumb, switch (move) {
                 .by => |count| now + count * props.step,
@@ -351,18 +331,17 @@ fn handle(control: *controls.Control, props: Props, state: *State, thumb: Thumb)
                 .end => room.end,
             });
         },
-        .key_up => |key| if (state.is(.keyboard) and keys.slide(key, 1) != null) {
-            commit = state.finish(props, false) orelse commit;
+        .key_up => |key| if (gesture.is(.keyboard) and keys.slide(key, 1) != null) {
+            commit = gesture.finish(props.value, false) orelse commit;
         },
-        .blur => if (state.gesture) |gesture| if (gesture.thumb == thumb) {
-            commit = state.finish(props, props.disabled) orelse commit;
+        .blur => if (gesture.edit) |edit| if (edit.drag.thumb == thumb) {
+            commit = gesture.finish(props.value, false) orelse commit;
         },
         .text => |string| {
             const typed = std.fmt.parseFloat(f64, string) catch continue;
-            if (!std.math.isFinite(typed) or state.gesture != null) continue;
-            state.gesture = .{ .initial = props.settle(props.value.*), .thumb = thumb, .source = .text };
-            props.change(thumb, typed);
-            commit = state.finish(props, false) orelse commit;
+            if (!std.math.isFinite(typed)) continue;
+            const current = props.settle(props.value.*);
+            commit = gesture.set(props.value, current, props.changed(current, thumb, typed), .text) orelse commit;
         },
         else => {},
     };

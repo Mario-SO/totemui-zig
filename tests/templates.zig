@@ -113,7 +113,7 @@ test "templates fit narrow windows" {
         var needed: f32 = 0;
 
         fn draw() !dvui.App.Result {
-            const page = totemui.layout.column(@src(), .{}, .{ .rect = .{ .w = width, .h = 3000 } });
+            const page = totemui.kit.layout.column(@src(), .{}, .{ .rect = .{ .w = width, .h = 3000 } });
             defer page.deinit();
             gallery.views.draw(.templates, &Scene.app.views, &Scene.app.shared);
             needed = if (dvui.minSizeGet(page.wd.id)) |size| size.w else 0;

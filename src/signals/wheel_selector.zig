@@ -5,14 +5,16 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const anchor = @import("../internal/anchor.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const frames = @import("../internal/frame.zig");
+const identity = @import("../internal/identity.zig");
 const idea_wheel = @import("../readouts/idea_wheel.zig");
-const layout = @import("../internal/layout.zig");
+const keys = @import("../internal/keys.zig");
+const layout = @import("../kit/layout.zig");
 const range = @import("../internal/range.zig");
 const wheel_slot = @import("../readouts/wheel_slot.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Item = idea_wheel.Item;
 
@@ -37,7 +39,8 @@ pub const Props = struct {
     label: []const u8,
     /// Evenly spaced, clockwise from twelve o'clock.
     items: []const Item,
-    /// The id of the selected item. The wheel writes ids from `items` here.
+    /// The id of the selected item. The wheel writes ids from `items` here: the slices
+    /// themselves, which must outlive the frame.
     value: *[]const u8,
     disabled: bool = false,
     om: Om = .{},
@@ -101,7 +104,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
         dial.deinit();
         for (props.items, 0..) |item, i| {
             const at = slotCenter(i, props.items.len);
-            const slot = anchor.centered(@src(), at.x, at.y, .{ .id_extra = i });
+            const slot = anchor.centered(@src(), at.x, at.y, .{ .id_extra = identity.extra(item.id) });
             defer slot.deinit();
             const lit = if (shown) |chosen| std.mem.eql(u8, chosen.id, item.id) else false;
             wheel_slot.draw(@src(), .{
@@ -168,7 +171,7 @@ fn handle(control: *controls.Control, props: Props, aim: *Aim, middle: dvui.Poin
 }
 
 fn stride(props: Props, key: dvui.Event.Key) ?usize {
-    if (key.mod.control() or key.mod.command() or key.mod.alt()) return null;
+    if (!keys.plain(key)) return null;
     const count = props.items.len;
     if (count == 0) return null;
     const at = Item.find(props.items, props.value.*);

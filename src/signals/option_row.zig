@@ -4,17 +4,17 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
-const art = @import("../internal/art.zig");
+const art = @import("../kit/art.zig");
 const binding = @import("../readouts/binding.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const frames = @import("../internal/frame.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const part = @import("../internal/part.zig");
 const sparkline = @import("../readouts/sparkline.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const value = @import("../readouts/value.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Reading = struct { name: []const u8, selected: bool, disabled: bool };
 

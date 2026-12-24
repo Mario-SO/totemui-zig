@@ -14,7 +14,7 @@ const Pad = struct {
     var commits: std.ArrayList(totemui.Commit(Point)) = .empty;
 
     fn frame() !dvui.App.Result {
-        const column = totemui.layout.column(@src(), .{}, .{});
+        const column = totemui.kit.layout.column(@src(), .{}, .{});
         defer column.deinit();
         const result = totemui.xyPad(@src(), .{
             .label = "Move",
@@ -200,4 +200,17 @@ test "a double click returns to the default" {
         _ = try support.step(Pad.frame);
     }
     try Pad.expect(10, -6);
+}
+
+test "disabling in the middle of a held key restores the point" {
+    var stage = try Pad.start();
+    defer Pad.finish(&stage);
+    try support.focus("pad", Pad.frame);
+    try support.hold(.right, .none);
+    _ = try support.step(Pad.frame);
+    try Pad.expect(12.5, 5);
+    Pad.disabled = true;
+    for (0..2) |_| _ = try support.step(Pad.frame);
+    try Pad.expect(12, 5);
+    try Pad.expectCommits(&.{});
 }

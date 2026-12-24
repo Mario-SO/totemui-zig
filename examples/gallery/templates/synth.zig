@@ -76,7 +76,7 @@ pub const State = struct {
 
 pub fn draw(state: *State) void {
     const before = dvui.lastFocusedIdInFrame();
-    const page = totemui.layout.column(@src(), .{}, .{
+    const page = totemui.kit.layout.column(@src(), .{}, .{
         .expand = .horizontal,
         .role = .group,
         .label = .{ .text = "Polyphonic synth" },
@@ -89,7 +89,7 @@ pub fn draw(state: *State) void {
     const inner = @max(200, room - 18);
     drawHeader(state, inner);
     {
-        const grid = totemui.layout.column(@src(), .{ .gap = kit.gap }, .{ .expand = .horizontal });
+        const grid = totemui.kit.layout.column(@src(), .{ .gap = kit.gap }, .{ .expand = .horizontal });
         defer grid.deinit();
         const beside = room >= kit.wide;
         const widths = if (beside) kit.share(2, room, .{ null, null }) else .{ room, room };

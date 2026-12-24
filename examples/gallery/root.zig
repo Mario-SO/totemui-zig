@@ -5,7 +5,7 @@ const catalog = @import("catalog.zig");
 const header = @import("header.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const registry = @import("registry.zig");
 pub const shared = @import("shared.zig");

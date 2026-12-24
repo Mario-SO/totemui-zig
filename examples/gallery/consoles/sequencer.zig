@@ -6,7 +6,7 @@ const motion = @import("motion.zig");
 const synth = @import("synth.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const theme = totemui.theme;
 const print = frames.print;
 const Deck = frames.Deck;
@@ -173,7 +173,7 @@ fn drawOrbit(cell: frames.Cell, state: *const State, clock: *totemui.Clock) void
         {
             const back = totemui.layer(@src(), .{ .depth = -1 }, .{ .rect = field.bounds() });
             defer back.deinit();
-            var painter: totemui.pixels.Painter = .init(back.wd.contentRectScale());
+            var painter: totemui.kit.pixels.Painter = .init(back.wd.contentRectScale());
             var x: f32 = 0;
             while (x < side) : (x += 16) painter.rect(x, 0, 1, side, theme.current().line.opacity(0.35));
             painter.finish();

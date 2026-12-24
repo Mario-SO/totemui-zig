@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const kit = @import("kit.zig");
 
 const dvui = totemui.dvui;
-const text = totemui.text;
+const text = totemui.kit.text;
 const Tag = std.zig.Token.Tag;
 
 pub const File = struct { name: []const u8, source: [:0]const u8 };
@@ -69,7 +69,7 @@ fn drawSource(state: *State, file: File) void {
     });
     defer reader.deinit();
     const frame = reader.frame.wd.borderRect().size();
-    var painter: totemui.pixels.Painter = .init(reader.frame.wd.borderRectScale());
+    var painter: totemui.kit.pixels.Painter = .init(reader.frame.wd.borderRectScale());
     painter.rect(0, 0, frame.w, frame.h, totemui.theme.current().panel);
     painter.border(0, 0, frame.w, frame.h, 1, totemui.theme.current().line);
     painter.finish();

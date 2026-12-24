@@ -3,9 +3,9 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const State = enum { live, held, offline };
 pub const Reading = struct { state: State };

@@ -3,7 +3,7 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const label = @import("label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const value = @import("value.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 

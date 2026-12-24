@@ -4,14 +4,17 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const identity = @import("../internal/identity.zig");
+const keys = @import("../internal/keys.zig");
+const layout = @import("../kit/layout.zig");
 const number = @import("../internal/number.zig");
 const pick = @import("../internal/pick.zig");
 const roving = @import("../internal/roving.zig");
-const text = @import("../internal/text.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const text = @import("../kit/text.zig");
+const Layer = @import("../parallax.zig").Layer;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Tab = struct {
     id: []const u8,
@@ -31,7 +34,8 @@ pub const Reading = struct {
 pub const Props = struct {
     label: []const u8,
     tabs: []const Tab,
-    /// The id of the selected tab. Tabs write ids from `tabs` here.
+    /// The id of the selected tab. Tabs write ids from `tabs` here: the slices themselves, which
+    /// must outlive the frame.
     value: *[]const u8,
     disabled: bool = false,
     /// Turn this off when there is nothing to draw under the tabs.
@@ -128,7 +132,7 @@ fn drawList(src: std.lang.SourceLocation, props: Props, outside: dvui.Options, o
         .horizontal = .given,
     });
     info.virtual_size.w = natural;
-    const scroll = dvui.scrollArea(@src(), .{ .scroll_info = info, .horizontal_bar = .hide }, .{
+    const scroll = dvui.scrollArea(@src(), .{ .scroll_info = info, .horizontal_bar = .hide, .process_events_after = !Layer.decorative() }, .{
         .role = .none,
         .background = false,
         .min_size_content = .{ .w = 0, .h = tab_height },
@@ -152,7 +156,7 @@ fn drawList(src: std.lang.SourceLocation, props: Props, outside: dvui.Options, o
             .disabled = props.disabled or tab.disabled,
             .keys = .{ .activate = true, .travel = true },
         }, .{
-            .id_extra = i,
+            .id_extra = identity.extra(tab.id),
             .role = .tab,
             .label = .{ .text = if (count) |unread|
                 dvui.currentWindow().arena().print("{s} {s}", .{ tab.label, unread }) catch tab.label
@@ -262,7 +266,7 @@ const Panel = struct {
         for (dvui.events()) |*event| {
             if (!dvui.eventMatchSimple(event, wd)) continue;
             switch (event.evt) {
-                .mouse => |mouse| if (mouse.action == .focus) {
+                .mouse => |mouse| if (mouse.action == .focus and !Layer.decorative()) {
                     event.handle(@src(), wd);
                     dvui.focusWidget(wd.id, null, event.num);
                     quiet.* = true;
@@ -284,7 +288,7 @@ const Panel = struct {
 };
 
 fn neighbor(tabs: []const Tab, index: usize, key: dvui.Event.Key) ?usize {
-    if (key.mod.alt() or key.mod.control() or key.mod.command()) return null;
+    if (!keys.plain(key)) return null;
     return roving.neighbor(tabs, index, switch (key.code) {
         .left => .back,
         .right => .forward,

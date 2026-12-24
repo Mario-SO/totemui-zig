@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const Level = @import("../shared.zig").Shared.Level;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const Props = struct {
     /// The strip moves the gain and adds it to the history.

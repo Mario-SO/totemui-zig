@@ -11,14 +11,16 @@ src/
   state.zig       Values that live with a widget.
   readouts/       One file per readout.
   signals/        One file per signal.
-  internal/       What the components are made of.
+  kit/            The public building blocks, `totemui.kit`.
+  internal/       The rest of what the components are made of. Not public.
 examples/gallery/ The gallery: a catalog with a specimen per component, and whole compositions.
 tests/            Interaction tests, in a window that nobody sees.
+tests/consumer/   An app with the README's quickstart, which CI builds as a package of its own.
 tools/            The screenshot tool.
 ```
 
-Dependencies point one way: signals use readouts, both use `internal/`, and nothing in `src/` knows
-about the gallery.
+Dependencies point one way: signals use readouts, both use `kit/` and `internal/`, and
+nothing in `src/` knows about the gallery.
 
 ## A component is a function
 
@@ -30,14 +32,38 @@ the pointer you pass.
 Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`, and for signals
 `Result`. Its pure maths is tested at the bottom of the file.
 
+### Ids and what they point to
+
+The choices write the id of an item into your value: `value` of `Dropdown`, `Selector`, `Tabs` and
+`WheelSelector`, `selected` of `Tree` and `Table`, `selection` of `Scope`. That is the slice from the
+`options` or `rows` of this frame, not a copy, because nothing here owns memory. So ids must live as long
+as the value does.
+
+Between frames a component keeps a hash of an id, never the slice. Items take their widget ids from
+their ids too, so focus and presses stay with an item when a list is sorted or filtered.
+
+## `kit/`
+
+What an app may use for components of its own, as `totemui.kit`. A change to a signature here breaks
+users.
+
+| File | Job |
+| --- | --- |
+| `layout` | Rows and columns with gaps, alignment and wrapping, as in CSS flex |
+| `control` | The focusable part of a signal: events in logical pixels, focus ring, double click |
+| `pixels` | The painter: whole logical pixels, dithers, pixel art |
+| `text` | Text in CSS line boxes |
+| `art` | Pixel art, and the library's own pictures |
+
 ## `internal/`
 
 | File | Job |
 | --- | --- |
 | `frame` | The shell of every component: regions, and which options go where |
 | `part` | Draws an optional part: caption, configured readout or custom region |
-| `layout` | Rows and columns with gaps, alignment and wrapping, as in CSS flex |
-| `control` | The focusable part of a signal: events in logical pixels, focus ring, double click |
+| `fit` | Components with a width of their own that shrink with their parent, and text cut short |
+| `dim` | The theme of a disabled control, mixed with ink |
+| `identity` | Widget ids and hashes from the ids of items |
 | `entry` | A line of editable text, on DVUI's text entry |
 | `pick` | Items of a list that leave the keyboard where it is |
 | `roving` | The one tab stop of a group, and where its arrow keys lead |
@@ -45,16 +71,25 @@ Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`
 | `keys` | The keys of a slider, as in a range input |
 | `plot` | Several small controls on one plot: the pointer goes to the plot, the keyboard to them |
 | `wheel` | Scrolling, turned into steps |
-| `pixels` | The painter: whole logical pixels, dithers, pixel art |
-| `text` | Text in CSS line boxes |
+| `wrap` | Breaking text into lines, inside a word if it must |
+| `fold` | Text without regard to case, for searches |
 | `ring`, `anchor` | Crisp circles, and boxes centered on a point of a plot |
-| `art`, `glyph` | Pixel art, and pixel art as a widget |
+| `glyph` | Pixel art as a widget |
 | `keycap` | The cap of a key |
 | `range` | Steps, fractions, curves, ticks |
 | `position`, `timeline`, `trace` | Projection of points, times and samples to pixels |
 | `number`, `levels` | Number formats, log levels |
 | `access` | Values and states for assistive technology |
 | `contract` | What happens to invalid props |
+
+## What DVUI has and we do not use
+
+- `dvui.dropdown` is a menu: the focus moves into its list and follows the pointer, and it has no disabled
+  options and no search by typing. A `<select>` keeps the focus, and `Dropdown` does as well.
+- `dvui.focusGroup` enters at the item that had the focus last. A group of choices is entered at the
+  selected one, and has Home and End. DVUI also ignores a group inside another. `roving` is only the
+  arithmetic, so the components decide what a move selects in the frame of the key.
+- `floatingWindow` with `.modal`: see [`dialog.zig`](../src/readouts/dialog.zig).
 
 ## Pixels
 

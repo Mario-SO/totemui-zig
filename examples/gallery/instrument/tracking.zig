@@ -4,8 +4,8 @@ const totemui = @import("totemui");
 const data = @import("data.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
-const Painter = totemui.pixels.Painter;
+const layout = totemui.kit.layout;
+const Painter = totemui.kit.pixels.Painter;
 
 pub const Props = struct {
     clock: *totemui.Clock,

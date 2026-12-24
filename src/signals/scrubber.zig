@@ -6,13 +6,14 @@ const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const binding = @import("../readouts/binding.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const event_lanes = @import("../readouts/event_lanes.zig");
 const frames = @import("../internal/frame.zig");
+const gestures = @import("../internal/gesture.zig");
 const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const marker = @import("../readouts/marker.zig");
 const part = @import("../internal/part.zig");
 const playhead = @import("../readouts/playhead.zig");
@@ -21,8 +22,7 @@ const scale = @import("../readouts/scale.zig");
 const time = @import("../readouts/time.zig");
 const timeline = @import("../internal/timeline.zig");
 const value = @import("../readouts/value.zig");
-const Gesture = @import("../internal/gesture.zig").Gesture;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Marker = struct { time: f64, shape: marker.Shape, tone: ?types.Tone = null };
 
@@ -145,6 +145,9 @@ const Seconds = struct {
     }
 };
 
+/// A drag goes where the pointer is, so there is nothing to remember.
+const Gesture = gestures.Gesture(f64, void);
+
 const height = 20;
 /// The row of the rail, which markers center on.
 const middle = 10;
@@ -160,7 +163,9 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: u31, opts: dvui
     defer control.deinit();
 
     const before = props.value.*;
-    const gesture = dvui.dataGetPtrDefault(null, control.wd.id, "_gesture", Gesture(f64), .{});
+    const gesture = dvui.dataGetPtrDefault(null, control.wd.id, "_gesture", Gesture, .{});
+    // An edit that is cut short by disabling the control never happened.
+    if (props.disabled) _ = gesture.finish(props.value, true);
     const commit = handle(&control, props, gesture, rail);
     const reading = props.read(gesture.live() and !props.disabled);
     access.range(&control.wd, .{
@@ -177,16 +182,16 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: u31, opts: dvui
     return .{ .changed = props.value.* != before, .commit = commit, .reading = reading };
 }
 
-fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64), rail: u31) ?types.Commit(f64) {
+fn handle(control: *controls.Control, props: Props, gesture: *Gesture, rail: u31) ?types.Commit(f64) {
     const target = props.value;
     var commit: ?types.Commit(f64) = null;
     while (control.next()) |input| switch (input) {
         .press => |pointer| {
             commit = gesture.finish(target, false) orelse commit;
-            gesture.begin(props.settle(target.*), .pointer);
+            gesture.begin(props.settle(target.*), .pointer, {});
             target.* = at(props, pointer.x, rail);
         },
-        .drag => |pointer| if (gesture.is(.pointer) and gesture.live()) {
+        .drag => |pointer| if (gesture.dragging() != null) {
             target.* = at(props, pointer.x, rail);
         },
         .release => if (gesture.is(.pointer)) {
@@ -194,27 +199,22 @@ fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64), rail
         },
         .cancel => _ = gesture.finish(target, true),
         .key => |key| if (key.code == .escape) {
-            const edit = if (gesture.edit) |*edit| edit else continue;
-            control.consume();
-            target.* = edit.start;
-            edit.cancelled = true;
+            if (gesture.abandon(target)) control.consume();
         } else if (keys.slide(key, keys.pageOf(0, props.duration, props.step))) |move| {
             control.consume();
             if (gesture.is(.pointer) or (gesture.edit != null and !gesture.live())) continue;
             const current = props.settle(target.*);
-            if (gesture.edit == null) gesture.begin(current, .keyboard);
-            target.* = contract.check("scrubber", move.from(current, 0, props.duration, props.step));
+            if (gesture.edit == null) gesture.begin(current, .keyboard, {});
+            target.* = contract.check("scrubber", move.from(current, 0, props.duration, props.step, .linear));
         },
         .key_up => |key| if (gesture.is(.keyboard) and keys.slide(key, 1) != null) {
             commit = gesture.finish(target, false) orelse commit;
         },
-        .blur => commit = gesture.finish(target, props.disabled) orelse commit,
+        .blur => commit = gesture.finish(target, false) orelse commit,
         .text => |string| {
             const typed = std.fmt.parseFloat(f64, string) catch continue;
-            if (!std.math.isFinite(typed) or gesture.edit != null) continue;
-            gesture.begin(props.settle(target.*), .text);
-            target.* = props.settle(typed);
-            commit = gesture.finish(target, false) orelse commit;
+            if (!std.math.isFinite(typed)) continue;
+            commit = gesture.set(target, props.settle(target.*), props.settle(typed), .text) orelse commit;
         },
         .double_click, .wheel, .wheel_end => {},
     };

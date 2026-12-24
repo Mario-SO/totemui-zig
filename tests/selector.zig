@@ -7,7 +7,8 @@ const dvui = totemui.dvui;
 const Scene = struct {
     var source: []const u8 = "a";
     var committed: ?totemui.Commit([]const u8) = null;
-    var group: ?dvui.Id = null;
+    var reversed = false;
+    var arrangement: totemui.signals.selector.Arrangement = .row;
 
     const options = [_]totemui.signals.selector.Option{
         .{ .id = "a", .label = "A" },
@@ -16,7 +17,12 @@ const Scene = struct {
     };
 
     fn frame() !dvui.App.Result {
-        const result = totemui.selector(@src(), .{ .label = "SOURCE", .value = &source, .options = &options }, .{ .tag = "source" });
+        const result = totemui.selector(@src(), .{
+            .label = "SOURCE",
+            .value = &source,
+            .options = if (reversed) &.{ options[2], options[1], options[0] } else &options,
+            .arrangement = arrangement,
+        }, .{ .tag = "source" });
         if (result.commit) |commit| committed = commit;
         return .ok;
     }
@@ -43,4 +49,24 @@ test "a click picks an option, and arrows skip the disabled one" {
     try dvui.testing.click(.left);
     _ = try support.step(Scene.frame);
     try std.testing.expectEqualStrings("c", Scene.source);
+}
+
+test "the focus follows its option to another line" {
+    var stage = try support.open();
+    defer stage.deinit();
+    defer Scene.reversed = false;
+    defer Scene.arrangement = .row;
+    Scene.source = "a";
+    Scene.arrangement = .{ .columns = 2 };
+    try support.settle(Scene.frame);
+    try support.tap(.tab, Scene.frame);
+    const focused = dvui.focusedWidgetId().?;
+    Scene.reversed = true;
+    _ = try support.step(Scene.frame);
+    try std.testing.expectEqual(focused, dvui.focusedWidgetId().?);
+    // From the last option around to the first one, which is now C.
+    try support.tap(.right, Scene.frame);
+    try std.testing.expectEqualStrings("c", Scene.source);
+    try support.tap(.end, Scene.frame);
+    try std.testing.expectEqualStrings("a", Scene.source);
 }

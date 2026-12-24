@@ -43,9 +43,12 @@ pub const Speaker = struct {
         const spec: c.SDL_AudioSpec = .{ .format = c.SDL_AUDIO_F32, .channels = 1, .freq = rate };
         const stream = c.SDL_OpenAudioDeviceStream(c.SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, play, speaker) orelse
             return c.SDL_QuitSubSystem(c.SDL_INIT_AUDIO);
+        // Streams open paused. One that stays so would never ask for samples.
+        if (!c.SDL_ResumeAudioStreamDevice(stream)) {
+            c.SDL_DestroyAudioStream(stream);
+            return c.SDL_QuitSubSystem(c.SDL_INIT_AUDIO);
+        }
         speaker.stream = stream;
-        // Streams open paused.
-        _ = c.SDL_ResumeAudioStreamDevice(stream);
     }
 
     /// Keep the callback away from the engine. It may be waiting for its next samples, so do little

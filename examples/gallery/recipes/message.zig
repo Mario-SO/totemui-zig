@@ -71,7 +71,7 @@ pub fn draw(state: *State, instruction: *Text, clock: *totemui.Clock) void {
 
     const scene: Scene = .{ .state = state, .instruction = instruction };
     if (state.reading) {
-        const section = totemui.layout.column(@src(), .{}, .{
+        const section = totemui.kit.layout.column(@src(), .{}, .{
             .expand = .horizontal,
             .role = .group,
             .label = .{ .text = "Chat output" },

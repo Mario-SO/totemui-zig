@@ -6,8 +6,8 @@ const theme = @import("../theme.zig");
 const contract = @import("../internal/contract.zig");
 const frames = @import("../internal/frame.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const text = @import("../kit/text.zig");
+const Painter = @import("../kit/pixels.zig").Painter;
 
 /// An overlay is only the cursor and its dither, to lay over a plot.
 pub const Treatment = enum { checker, solid, overlay };

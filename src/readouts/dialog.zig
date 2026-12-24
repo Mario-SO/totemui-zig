@@ -1,14 +1,18 @@
 //! A question that has to be answered before anything else in the window works again.
+//!
+//! It is a modal subwindow of its own, not DVUI's `floatingWindow` with `.modal`. That one always hides
+//! its first frame and then fades in, centers itself only once, and drops the focus on a press beside
+//! its children. A `<dialog>` appears at once, stays centered as the window changes, and keeps its focus.
 const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const controls = @import("../internal/control.zig");
-const layout = @import("../internal/layout.zig");
-const text = @import("../internal/text.zig");
+const controls = @import("../kit/control.zig");
+const layout = @import("../kit/layout.zig");
+const text = @import("../kit/text.zig");
 const wrap = @import("../internal/wrap.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Tone = enum { neutral, danger };
 

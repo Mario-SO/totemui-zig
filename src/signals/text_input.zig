@@ -4,17 +4,18 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const binding = @import("../readouts/binding.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const counter = @import("../readouts/counter.zig");
 const entries = @import("../internal/entry.zig");
 const frames = @import("../internal/frame.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const meter = @import("../readouts/meter.zig");
 const part = @import("../internal/part.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const time = @import("../readouts/time.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Layer = @import("../parallax.zig").Layer;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Status = enum {
     ready,
@@ -94,17 +95,18 @@ const rim = 11;
 const gap = 12;
 
 pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Result {
-    // What the input showed last is close enough for the regions ahead of it.
+    // The regions ahead of the input show what it showed last.
+    const id = frames.idOf(src, opts);
+    const last = dvui.dataGet(null, id, "_status", Status) orelse .ready;
     var reading: Reading = .{
         .label = props.label,
         .value = props.value.contents(),
         .disabled = props.disabled,
-        .status = if (props.disabled) .locked else .ready,
+        .status = if (props.disabled) .locked else if (last == .locked) .ready else last,
     };
     const om = props.om;
     var frame: frames.Frame(Reading) = .init(src, "TextInput", props.regions, reading, frames.outside(opts));
     defer frame.deinit();
-    if (!props.disabled) reading.status = dvui.dataGet(null, frame.core.wd.id, "_status", Status) orelse .ready;
     const stack = layout.column(@src(), .{ .gap = 8 }, .{});
     defer stack.deinit();
 
@@ -121,7 +123,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
     }
     reading = result.reading;
     frame.reading = reading;
-    dvui.dataSet(null, frame.core.wd.id, "_status", reading.status);
+    dvui.dataSet(null, id, "_status", reading.status);
 
     if (part.resolve(om.token_count, reading)) |shown| {
         const row = layout.row(@src(), .{ .gap = 6, .cross = .center }, .{});
@@ -218,6 +220,7 @@ fn drawField(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetData
 /// Send clicks on the label and on the edge of the field to the text. Returns whether the pointer is
 /// over the field.
 fn claim(entry: *entries.Entry, block: *dvui.WidgetData, field: *dvui.WidgetData) bool {
+    if (Layer.decorative()) return false;
     // The entry clips to itself, and events outside of the clip match nothing.
     const clip = dvui.clipGet();
     dvui.clipSet(entry.widget.prevClip);

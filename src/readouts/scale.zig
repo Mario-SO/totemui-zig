@@ -5,9 +5,9 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const contract = @import("../internal/contract.zig");
 const number = @import("../internal/number.zig");
-const pixels = @import("../internal/pixels.zig");
+const pixels = @import("../kit/pixels.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 
 pub const Reading = struct {

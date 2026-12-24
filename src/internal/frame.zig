@@ -1,7 +1,7 @@
 //! The shell around every component: its regions, and which options go where.
 const std = @import("std");
 const dvui = @import("dvui");
-const layout = @import("layout.zig");
+const layout = @import("../kit/layout.zig");
 const theme = @import("../theme.zig");
 const types = @import("../types.zig");
 
@@ -14,6 +14,9 @@ const Options = dvui.Options;
 ///
 /// The first two regions draw in `init` and the last two in `deinit`. A control should therefore
 /// store its final reading in `frame.reading` once it has handled the frame's events.
+///
+/// The component has the same id whichever regions there are, so that one that comes or goes does not
+/// take away the focus, the caret or a drag. It is what `idOf` returns, also before `init`.
 pub fn Frame(comptime Reading: type) type {
     return struct {
         regions: types.Regions(Reading),
@@ -31,6 +34,7 @@ pub fn Frame(comptime Reading: type) type {
             reading: Reading,
             opts: Options,
         ) Self {
+            const id = idOf(src, opts);
             const named = (Options{ .name = name }).override(opts);
             // Without regions there is nothing to arrange, so the component is its own shell.
             if (!regions.any()) return .{
@@ -38,12 +42,12 @@ pub fn Frame(comptime Reading: type) type {
                 .reading = reading,
                 .outer = null,
                 .middle = null,
-                .core = layout.row(src, .{ .cross = .center }, named),
+                .core = layout.row(src, .{ .cross = .center, .id = id }, named),
             };
 
             const gap = theme.current().gap;
             const inner: Options = .{ .expand = opts.expand };
-            const outer = layout.column(src, .{ .gap = gap }, named);
+            const outer = layout.column(@src(), .{ .gap = gap }, named.override(.{ .id_extra = id.asUsize() }));
             if (regions.above) |region| draw(@src(), region, reading);
             const middle = layout.row(@src(), .{ .gap = gap, .cross = .center }, inner);
             if (regions.leading) |region| draw(@src(), region, reading);
@@ -52,7 +56,7 @@ pub fn Frame(comptime Reading: type) type {
                 .reading = reading,
                 .outer = outer,
                 .middle = middle,
-                .core = layout.row(@src(), .{ .cross = .center }, inner),
+                .core = layout.row(src, .{ .cross = .center, .id = id }, inner),
             };
         }
 
@@ -71,6 +75,11 @@ pub fn Frame(comptime Reading: type) type {
             region.draw(reading);
         }
     };
+}
+
+/// The id of a component from its call site and options. State under it outlives a change of regions.
+pub fn idOf(src: std.lang.SourceLocation, opts: Options) dvui.Id {
+    return dvui.parentGet().extendId(src, opts.idExtra());
 }
 
 /// The options that place a component. A control gives these to its frame.

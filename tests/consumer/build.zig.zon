@@ -1,0 +1,8 @@
+.{
+    .name = .consumer,
+    .fingerprint = 0x705b3727a1b8ac89,
+    .version = "0.0.0",
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{ .totemui = .{ .path = "../.." } },
+    .paths = .{""},
+}

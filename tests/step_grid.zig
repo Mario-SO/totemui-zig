@@ -7,13 +7,23 @@ const dvui = totemui.dvui;
 const Beat = struct {
     var rows: [2][8]bool = undefined;
     var disabled = false;
+    var swapped = false;
+    /// Another pattern in the same place, as when a song changes.
+    var other: ?totemui.signals.step_grid.Pattern = null;
     var commits: std.ArrayList(totemui.Source) = .empty;
+
+    const tracks = [_]totemui.signals.step_grid.Track{
+        .{ .id = "k", .label = "KCK", .name = "KICK" },
+        .{ .id = "s", .label = "SNR", .tone = .pink },
+        .{ .id = "h", .label = "HAT" },
+        .{ .id = "c", .label = "CLP" },
+    };
 
     fn frame() !dvui.App.Result {
         const result = totemui.stepGrid(@src(), .{
             .label = "Steps",
-            .tracks = &.{ .{ .id = "k", .label = "KCK", .name = "KICK" }, .{ .id = "s", .label = "SNR", .tone = .pink } },
-            .value = &.{ &rows[0], &rows[1] },
+            .tracks = if (swapped) &.{ tracks[1], tracks[0] } else tracks[0..if (other) |pattern| pattern.len else 2],
+            .value = other orelse &.{ &rows[0], &rows[1] },
             .step = 2,
             .disabled = disabled,
             .om = .{ .lamps = true, .playhead = true },
@@ -25,6 +35,8 @@ const Beat = struct {
     fn start() !dvui.testing {
         rows = @splat(@splat(false));
         disabled = false;
+        other = null;
+        swapped = false;
         const stage = try support.open();
         try support.settle(frame);
         return stage;
@@ -136,5 +148,45 @@ test "a disabled grid drops the stroke it was in" {
     try support.release();
     _ = try support.step(Beat.frame);
     try Beat.press(0, 0);
+    try Beat.expect("00000000", "00000000");
+}
+
+test "a pattern of another shape ends the stroke without a trace" {
+    var stage = try Beat.start();
+    defer Beat.finish(&stage);
+    var short: [2][4]bool = @splat(@splat(false));
+    try Beat.press(0, 7);
+    Beat.other = &.{ &short[0], &short[1] };
+    try Beat.moveTo(1, 0);
+    _ = try support.step(Beat.frame);
+    try support.release();
+    _ = try support.step(Beat.frame);
+    try std.testing.expectEqual(@as([2][4]bool, @splat(@splat(false))), short);
+
+    // As many cells as before, in another arrangement.
+    Beat.other = null;
+    try support.settle(Beat.frame);
+    try Beat.press(0, 0);
+    var square: [4][4]bool = @splat(@splat(true));
+    Beat.other = &.{ &square[0], &square[1], &square[2], &square[3] };
+    _ = try support.step(Beat.frame);
+    try support.tap(.escape, Beat.frame);
+    try support.release();
+    _ = try support.step(Beat.frame);
+    try std.testing.expectEqual(@as([4][4]bool, @splat(@splat(true))), square);
+    try std.testing.expectEqual(0, Beat.commits.items.len);
+}
+
+test "the focus stays with its track when the tracks change order" {
+    var stage = try Beat.start();
+    defer Beat.finish(&stage);
+    try support.focus("steps", Beat.frame);
+    Beat.swapped = true;
+    try support.tap(.space, Beat.frame);
+    // The kick has moved to the second row.
+    try Beat.expect("00000000", "10000000");
+    // Tab comes back to it.
+    for (0..2) |_| try support.tap(.tab, Beat.frame);
+    try support.tap(.space, Beat.frame);
     try Beat.expect("00000000", "00000000");
 }

@@ -3,7 +3,7 @@ const std = @import("std");
 const totemui = @import("totemui");
 const data = @import("data.zig");
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 const elapsed = 12;
 const span = 30;

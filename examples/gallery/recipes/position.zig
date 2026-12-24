@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const frames = @import("../section.zig");
 const Shared = @import("../shared.zig").Shared;
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const signals = totemui.signals;
 
 pub const State = struct {

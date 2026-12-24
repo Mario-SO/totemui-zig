@@ -2,7 +2,7 @@
 const std = @import("std");
 const totemui = @import("totemui");
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const Props = struct {
     label: []const u8,

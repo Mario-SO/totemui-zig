@@ -54,8 +54,9 @@ A component is one module, one specimen and one test file, and a line in each in
 4. Look at it: `zig build screenshot -- <name> out.png`, then with `maximal` for all optional parts.
    The picture has two pixels for each CSS pixel. Compare it with the React demo.
 
-If two components need the same helper, put it in `src/internal/` with a test. Look there first:
-[what each file does](docs/ARCHITECTURE.md#internal).
+If two components need the same helper, put it in `src/internal/` with a test. Look there and in
+`src/kit/` first: [what each file does](docs/ARCHITECTURE.md#kit). `kit/` is public, so its signatures
+may not need a type from `internal/`.
 
 The specimen of a component keeps its settings in `State`, a struct with defaults. Give the optional
 parts to `chrome.Parts`, and use `chrome.signal`, `chrome.optional` and `chrome.choices` for the settings.
@@ -70,7 +71,8 @@ one file per composition.
 - Names follow the Zig standard library. A file is `TitleCase.zig` only if it is itself a struct.
 - Pass options as structs with defaults. Prefer an enum or a tagged union to a bool that needs a comment.
 - Comments say why. Doc comments say what a caller cannot see from the name.
-- Widgets in a loop need an `id_extra`.
+- Widgets in a loop need an `id_extra`. Take it from the item's id with `internal/identity.zig`; a position
+  moves the focus to another item when the list changes.
 - `switch` on enums without `else`, so that a new tag is a compile error.
 - Allocate only from the frame's arena, `dvui.currentWindow().arena()`.
 - Zig 0.17 idioms: `@splat`, not `**`; `@backingInt`; unmanaged containers; `arena.print`.

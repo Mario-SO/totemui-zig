@@ -13,7 +13,7 @@ const Scene = struct {
     var maximal = false;
 
     fn frame() !dvui.App.Result {
-        const block = totemui.layout.column(@src(), .{}, .{ .tag = "block" });
+        const block = totemui.kit.layout.column(@src(), .{}, .{ .tag = "block" });
         defer block.deinit();
         const result = totemui.transport(@src(), .{
             .label = "Player",

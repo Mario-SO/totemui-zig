@@ -4,7 +4,7 @@ const chrome = @import("../chrome.zig");
 const Shared = @import("../shared.zig").Shared;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 const Item = struct { input: totemui.readouts.binding.Input = .key, keys: []const []const u8, face: totemui.Face };
 const items = [_]Item{

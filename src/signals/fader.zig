@@ -6,19 +6,21 @@ const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const binding = @import("../readouts/binding.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const delta = @import("../readouts/delta.zig");
 const frames = @import("../internal/frame.zig");
+const gestures = @import("../internal/gesture.zig");
+const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const meter = @import("../readouts/meter.zig");
 const part = @import("../internal/part.zig");
 const range = @import("../internal/range.zig");
 const scale = @import("../readouts/scale.zig");
 const sparkline = @import("../readouts/sparkline.zig");
 const value = @import("../readouts/value.zig");
-const Gesture = @import("../internal/gesture.zig").Gesture;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Travel = gestures.Travel;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Reading = struct {
     label: []const u8,
@@ -72,6 +74,23 @@ pub const Props = struct {
 
     fn settle(props: Props, number: f64) f64 {
         return contract.check("fader", range.setting(number, props.min, props.max, props.step));
+    }
+
+    fn home(props: Props) ?f64 {
+        return props.settle(props.default_value orelse return null);
+    }
+
+    /// How many steps a page takes: a tenth of the travel.
+    fn page(props: Props) f64 {
+        return switch (props.curve) {
+            .linear => keys.pageOf(props.min, props.max, props.step),
+            .log => 10,
+        };
+    }
+
+    fn move(props: Props, by: keys.Move) f64 {
+        const current = props.settle(props.value.*);
+        return contract.check("fader", by.from(current, props.min, props.max, props.step, props.curve));
     }
 
     fn fraction(props: Props, number: f64) f64 {
@@ -181,6 +200,8 @@ fn unitOf(shown: @FieldType(Om, "value")) @FieldType(value.Om, "unit") {
     return .off;
 }
 
+const Gesture = gestures.Gesture(f64, Travel);
+
 const breadth = 20;
 /// The handle is 15px across, centered on the value's pixel.
 const reach = 7;
@@ -199,7 +220,9 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: i32, opts: dvui
     defer control.deinit();
 
     const before = props.value.*;
-    const gesture = dvui.dataGetPtrDefault(null, control.wd.id, "_gesture", Gesture(f64), .{});
+    const gesture = dvui.dataGetPtrDefault(null, control.wd.id, "_gesture", Gesture, .{});
+    // An edit that is cut short by disabling the control never happened.
+    if (props.disabled) _ = gesture.finish(props.value, true);
     const commit = handle(&control, props, gesture, rail);
     const reading = props.read(gesture.live() and !props.disabled);
     access.range(&control.wd, .{
@@ -214,7 +237,7 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, rail: i32, opts: dvui
     return .{ .changed = props.value.* != before, .commit = commit, .reading = reading };
 }
 
-fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64), rail: i32) ?types.Commit(f64) {
+fn handle(control: *controls.Control, props: Props, gesture: *Gesture, rail: i32) ?types.Commit(f64) {
     const target = props.value;
     const travel: f64 = @floatFromInt(rail - 1);
     var commit: ?types.Commit(f64) = null;
@@ -223,93 +246,51 @@ fn handle(control: *controls.Control, props: Props, gesture: *Gesture(f64), rail
             commit = gesture.finish(target, false) orelse commit;
             const current = props.settle(target.*);
             const pixel = along(pointer, props.orientation, rail);
-            gesture.grab(current, pixel, props.fraction(current) * travel, pointer.fine);
-            target.* = props.at(gesture.follow(pixel, pointer.fine) / travel);
+            var drag: Travel = .grab(pixel, props.fraction(current) * travel, pointer.fine);
+            target.* = props.at(drag.follow(pixel, pointer.fine) / travel);
+            gesture.begin(current, .pointer, drag);
         },
-        .drag => |pointer| if (gesture.is(.pointer) and gesture.live()) {
+        .drag => |pointer| if (gesture.dragging()) |drag| {
             const pixel = along(pointer, props.orientation, rail);
-            target.* = props.at(gesture.follow(pixel, pointer.fine) / travel);
+            target.* = props.at(drag.follow(pixel, pointer.fine) / travel);
         },
         .release => if (gesture.is(.pointer)) {
             commit = gesture.finish(target, false) orelse commit;
         },
         .cancel => _ = gesture.finish(target, true),
-        .double_click => commit = restore(props, gesture, .pointer) orelse commit,
+        .double_click => commit = gesture.set(target, props.settle(target.*), props.home(), .pointer) orelse commit,
         .key => |key| switch (key.code) {
-            .escape => if (gesture.edit) |*edit| {
-                control.consume();
-                target.* = edit.start;
-                edit.cancelled = true;
-            },
+            .escape => if (gesture.abandon(target)) control.consume(),
             .delete, .backspace => {
                 control.consume();
-                commit = restore(props, gesture, .keyboard) orelse commit;
+                commit = gesture.set(target, props.settle(target.*), props.home(), .keyboard) orelse commit;
             },
-            else => if (stride(props, key)) |move| {
+            else => if (keys.slide(key, props.page())) |move| {
                 control.consume();
                 if (gesture.is(.pointer) or (gesture.edit != null and !gesture.live())) continue;
                 if (gesture.is(.wheel)) commit = gesture.finish(target, false) orelse commit;
-                if (gesture.edit == null) gesture.begin(props.settle(target.*), .keyboard);
-                target.* = switch (move) {
-                    .to => |end| end,
-                    .by => |count| nudge(props, count),
-                };
+                if (gesture.edit == null) gesture.begin(props.settle(target.*), .keyboard, .{});
+                target.* = props.move(move);
             },
         },
-        .key_up => |key| if (gesture.is(.keyboard) and stride(props, key) != null) {
+        .key_up => |key| if (gesture.is(.keyboard) and keys.slide(key, 1) != null) {
             commit = gesture.finish(target, false) orelse commit;
         },
         .blur => commit = gesture.finish(target, false) orelse commit,
         .wheel => |count| if (gesture.edit == null or gesture.is(.wheel)) {
-            if (gesture.edit == null) gesture.begin(props.settle(target.*), .wheel);
-            target.* = nudge(props, @floatFromInt(count));
+            if (gesture.edit == null) gesture.begin(props.settle(target.*), .wheel, .{});
+            target.* = props.move(.{ .by = @floatFromInt(count) });
         },
         .wheel_end => if (gesture.is(.wheel)) {
             commit = gesture.finish(target, false) orelse commit;
         },
         .text => |string| {
             const typed = std.fmt.parseFloat(f64, string) catch continue;
-            if (!std.math.isFinite(typed) or gesture.edit != null) continue;
-            gesture.begin(props.settle(target.*), .text);
-            target.* = props.settle(typed);
-            commit = gesture.finish(target, false) orelse commit;
+            if (!std.math.isFinite(typed)) continue;
+            commit = gesture.set(target, props.settle(target.*), props.settle(typed), .text) orelse commit;
         },
     };
     return commit;
-}
-
-/// Return to the default, as an edit of its own.
-fn restore(props: Props, gesture: *Gesture(f64), source: types.Source) ?types.Commit(f64) {
-    const default = props.default_value orelse return null;
-    if (gesture.edit != null) return null;
-    gesture.begin(props.settle(props.value.*), source);
-    props.value.* = props.settle(default);
-    return gesture.finish(props.value, false);
-}
-
-fn nudge(props: Props, count: f64) f64 {
-    const current = props.settle(props.value.*);
-    return contract.check("fader", range.nudge(current, count, props.min, props.max, props.step, props.curve));
-}
-
-const Move = union(enum) { by: f64, to: f64 };
-
-fn stride(props: Props, key: dvui.Event.Key) ?Move {
-    if (key.mod.control() or key.mod.command() or key.mod.alt()) return null;
-    // A page is a tenth of the travel.
-    const page: f64 = switch (props.curve) {
-        .linear => @max(1, range.round((props.max - props.min) / props.step / 10)),
-        .log => 10,
-    };
-    return switch (key.code) {
-        .left, .down => .{ .by = -1 },
-        .right, .up => .{ .by = 1 },
-        .page_down => .{ .by = -page },
-        .page_up => .{ .by = page },
-        .home => .{ .to = props.min },
-        .end => .{ .to = props.max },
-        else => null,
-    };
 }
 
 /// Pixels from the low end of the travel to the middle of the pointer's pixel.
@@ -371,18 +352,13 @@ fn diamond(painter: *Painter, x: i32, y: i32, radius: i32, color: dvui.Color) vo
     }
 }
 
-test "keys move by steps, pages and ends" {
+test "a page is a tenth of the travel" {
     var number: f64 = 50;
-    const props: Props = .{ .label = "GAIN", .value = &number };
-    const key = struct {
-        fn press(code: dvui.enums.Key) dvui.Event.Key {
-            return .{ .code = code, .action = .down, .mod = .none };
-        }
-    };
-    try std.testing.expectEqual(Move{ .by = 1 }, stride(props, key.press(.up)).?);
-    try std.testing.expectEqual(Move{ .by = -10 }, stride(props, key.press(.page_down)).?);
-    try std.testing.expectEqual(Move{ .to = 100 }, stride(props, key.press(.end)).?);
-    try std.testing.expectEqual(null, stride(props, key.press(.a)));
+    try std.testing.expectEqual(10, (Props{ .label = "GAIN", .value = &number }).page());
+    try std.testing.expectEqual(6, (Props{ .label = "GAIN", .value = &number, .max = 30, .step = 0.5 }).page());
+    const cutoff: Props = .{ .label = "CUTOFF", .value = &number, .min = 20, .max = 20_000, .curve = .log };
+    try std.testing.expectEqual(10, cutoff.page());
+    try std.testing.expectEqual(100, cutoff.move(.{ .by = 10 }));
 }
 
 test "both ends of the travel are under the pointer's pixel" {

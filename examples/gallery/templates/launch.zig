@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const kit = @import("kit.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const Event = totemui.readouts.event_lanes.Event;
 
 const Station = enum { propulsion, guidance, weather, range, recovery };
@@ -393,7 +393,7 @@ fn drawConfirmation(state: *State) void {
         "The vehicle is in the air. This ends the flight."
     else
         "The count will have to start again.";
-    totemui.text.paragraph(@src(), warning, .{ .color = totemui.theme.tone(.paper), .line = 16 }, .{});
+    totemui.kit.text.paragraph(@src(), warning, .{ .color = totemui.theme.tone(.paper), .line = 16 }, .{});
 }
 
 fn drawAnswers(state: *State, _: totemui.readouts.dialog.Reading) void {

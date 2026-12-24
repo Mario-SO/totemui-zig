@@ -7,7 +7,7 @@ const motion = @import("motion.zig");
 const receiver = @import("receiver.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const print = frames.print;
 const Deck = frames.Deck;
 const Reception = receiver.Reception;
@@ -144,14 +144,14 @@ fn drawMemory(src: std.lang.SourceLocation, memory: []const u8, disabled: bool, 
         defer dvui.alphaSet(alpha);
         totemui.frequencyTag(@src(), .{ .frequency = memory, .state = .idle }, .{});
     }
-    var control: totemui.control.Control = undefined;
+    var control: totemui.kit.control.Control = undefined;
     control.init(@src(), .{ .size = .{}, .disabled = disabled }, .{
         .rect = block.wd.contentRect().justSize(),
         .label = .{ .text = print("Tune {s}", .{memory}) },
     });
     defer control.deinit();
     const clicked = control.click() != null;
-    var painter: totemui.pixels.Painter = .init(control.wd.contentRectScale());
+    var painter: totemui.kit.pixels.Painter = .init(control.wd.contentRectScale());
     control.drawRing(&painter, .blue);
     painter.finish();
     return clicked;

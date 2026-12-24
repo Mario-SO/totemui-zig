@@ -5,17 +5,19 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const frames = @import("../internal/frame.zig");
+const identity = @import("../internal/identity.zig");
+const keys = @import("../internal/keys.zig");
 const label = @import("label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const number = @import("../internal/number.zig");
 const part = @import("../internal/part.zig");
 const range = @import("../internal/range.zig");
 const scale = @import("scale.zig");
 const trace = @import("../internal/trace.zig");
 const value = @import("value.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Plot = enum { line, stepped, filled };
 
@@ -216,7 +218,7 @@ fn drawLegend(src: std.lang.SourceLocation, props: Props) void {
     const legend = layout.row(src, .{ .gap = 14 }, .{});
     defer legend.deinit();
     for (props.series, 0..) |series, i| {
-        const item = layout.row(@src(), .{ .gap = 5, .cross = .center }, .{ .id_extra = i });
+        const item = layout.row(@src(), .{ .gap = 5, .cross = .center }, .{ .id_extra = identity.extra(series.id) });
         defer item.deinit();
         var swatch: dvui.WidgetData = .init(@src(), .{}, .{ .name = "Swatch", .min_size_content = .{ .w = 7, .h = 3 } });
         swatch.register();
@@ -280,7 +282,7 @@ fn follow(control: *controls.Control, props: Props, place: Place) void {
                 cursor.* = null;
                 continue;
             }
-            if (key.mod.control() or key.mod.command() or key.mod.alt()) continue;
+            if (!keys.plain(key)) continue;
             const index = props.at() orelse count - 1;
             cursor.* = switch (key.code) {
                 .left => index -| 1,

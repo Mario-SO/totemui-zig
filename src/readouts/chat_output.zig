@@ -5,13 +5,13 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const contract = @import("../internal/contract.zig");
 const fit = @import("../internal/fit.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const live = @import("live.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const timeline = @import("../internal/timeline.zig");
 const wrap = @import("../internal/wrap.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Highlight = enum {
     /// Ink on a band of color.

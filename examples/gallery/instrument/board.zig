@@ -9,9 +9,9 @@ const tracking = @import("tracking.zig");
 const Shared = @import("../shared.zig").Shared;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const theme = totemui.theme;
-const Face = totemui.text.Face;
+const Face = totemui.kit.text.Face;
 const Item = totemui.readouts.idea_wheel.Item;
 
 pub const State = struct { direction: []const u8 = "expand" };
@@ -102,10 +102,10 @@ const Twice = struct {
 fn drawTitle(slim: bool) void {
     const row = bar(@src(), slim, if (slim) 0 else 58);
     defer row.deinit();
-    totemui.text.draw(@src(), "TOTEMUI  /  BOARD", .{ .face = title_face, .line = 40, .color = theme.tone(.paper) }, .{});
+    totemui.kit.text.draw(@src(), "TOTEMUI  /  BOARD", .{ .face = title_face, .line = 40, .color = theme.tone(.paper) }, .{});
     const edition = layout.row(@src(), .{ .gap = 16, .cross = .center }, .{});
     defer edition.deinit();
-    totemui.text.draw(@src(), "01   INSTRUMENT     /     FACE", .{
+    totemui.kit.text.draw(@src(), "01   INSTRUMENT     /     FACE", .{
         .face = edition_face,
         .line = 20,
         .color = theme.tone(.muted),
@@ -120,7 +120,7 @@ fn drawBlock(src: std.lang.SourceLocation, color: dvui.Color, opts: dvui.Options
     var wd: dvui.WidgetData = .init(src, .{}, opts);
     wd.register();
     const size = wd.contentRect().size();
-    var painter: totemui.pixels.Painter = .init(wd.contentRectScale());
+    var painter: totemui.kit.pixels.Painter = .init(wd.contentRectScale());
     painter.rect(0, 0, size.w, size.h, color);
     painter.finish();
     wd.minSizeSetAndRefresh();
@@ -128,7 +128,7 @@ fn drawBlock(src: std.lang.SourceLocation, color: dvui.Color, opts: dvui.Options
 }
 
 fn drawNote(words: []const u8) void {
-    totemui.text.draw(@src(), words, .{ .face = small_face, .line = 16, .color = theme.tone(.muted) }, .{});
+    totemui.kit.text.draw(@src(), words, .{ .face = small_face, .line = 16, .color = theme.tone(.muted) }, .{});
 }
 
 fn drawPanels(state: *State, clock: *totemui.Clock, slim: bool) void {
@@ -209,7 +209,7 @@ const Panel = struct {
             .color_fill = .{ .color = theme.current().panel },
         });
         const heading = bar(@src(), false, 28);
-        totemui.text.draw(@src(), title, .{
+        totemui.kit.text.draw(@src(), title, .{
             .face = plate_face,
             .line = 20,
             .color = theme.current().ink,

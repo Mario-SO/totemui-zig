@@ -10,6 +10,7 @@ const Scene = struct {
     var changes: usize = 0;
     var disabled = false;
     var panel = true;
+    var reversed = false;
     /// The room for the tabs. Null gives them all they need.
     var room: ?f32 = null;
 
@@ -25,18 +26,19 @@ const Scene = struct {
         changes = 0;
         disabled = false;
         panel = true;
+        reversed = false;
         room = null;
     }
 
     fn frame() !dvui.App.Result {
-        const block = totemui.layout.column(@src(), .{}, .{
+        const block = totemui.kit.layout.column(@src(), .{}, .{
             .tag = "block",
             .rect = if (room) |across| .{ .x = 20, .y = 20, .w = across, .h = 100 } else null,
         });
         defer block.deinit();
         const tabs = totemui.tabs(@src(), .{
             .label = "Views",
-            .tabs = &items,
+            .tabs = if (reversed) &.{ items[3], items[2], items[1], items[0] } else &items,
             .value = &view,
             .disabled = disabled,
             .panel = panel,
@@ -124,4 +126,17 @@ test "tabs without room scroll to the one that has the keyboard" {
     // DELTA now fills the end of the row, so a click there keeps it.
     try Scene.click(8);
     try std.testing.expectEqualStrings("d", Scene.view);
+}
+
+test "the focus follows its tab when the tabs change order" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Scene.reset();
+    try support.settle(Scene.frame);
+    try support.tap(.tab, Scene.frame);
+    Scene.reversed = true;
+    _ = try support.step(Scene.frame);
+    // From A, which is now the last one, to C past the disabled B.
+    try support.tap(.left, Scene.frame);
+    try std.testing.expectEqualStrings("c", Scene.view);
 }

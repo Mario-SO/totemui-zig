@@ -3,7 +3,7 @@ const std = @import("std");
 const totemui = @import("totemui");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const Event = totemui.readouts.event_lanes.Event;
 
 pub const Props = struct {
@@ -52,7 +52,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props) void {
     const row = layout.row(@src(), .{ .gap = 6 }, .{ .expand = .horizontal });
     defer row.deinit();
     totemui.label(@src(), .{ .text = if (applied) "OUT" else "IN", .tone = .muted }, .{});
-    totemui.text.wrapped(@src(), if (applied) props.excerpt else props.instruction, .{
+    totemui.kit.text.wrapped(@src(), if (applied) props.excerpt else props.instruction, .{
         .color = totemui.theme.tone(.paper),
     }, .{ .tag = "trace-text" });
 }

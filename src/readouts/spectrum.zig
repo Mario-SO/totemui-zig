@@ -5,11 +5,11 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const contract = @import("../internal/contract.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const part = @import("../internal/part.zig");
 const range = @import("../internal/range.zig");
 const scale = @import("scale.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 const Interval = types.Interval;
 

@@ -4,12 +4,12 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const chip = @import("chip.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const part = @import("../internal/part.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const value = @import("value.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Item = struct { label: []const u8, value: value.Content };
 

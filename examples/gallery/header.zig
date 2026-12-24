@@ -6,7 +6,7 @@ const App = @import("root.zig").App;
 const View = @import("views.zig").View;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 const sites = [_]struct { name: []const u8, url: []const u8 }{
     .{ .name = "FIGMA", .url = "https://www.figma.com/design/tuosG9NRmJjFBGFJ4oTAMQ" },

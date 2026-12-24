@@ -14,7 +14,7 @@ const Shared = @import("../shared.zig").Shared;
 const View = @import("../views.zig").View;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const State = panel.State;
 
@@ -107,7 +107,7 @@ const magnifications = [_]totemui.signals.selector.Option{ .{ .id = "1", .label 
 fn drawHeader(state: *State, shared: *Shared, room: f32) void {
     const compact = room <= 727;
     var links_width: f32 = 4 * (links.len - 1);
-    for (links) |link| links_width += totemui.text.body.width(link.text);
+    for (links) |link| links_width += totemui.kit.text.body.width(link.text);
     const row = layout.row(@src(), .{ .gap = 4, .line_gap = 4, .cross = .center, .wrap = true }, .{
         .expand = .horizontal,
         .margin = .{ .h = if (compact) 10 else 7 },

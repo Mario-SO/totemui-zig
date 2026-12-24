@@ -9,7 +9,7 @@ const intercept = @import("intercept.zig");
 const sequencer = @import("sequencer.zig");
 const traffic = @import("traffic.zig");
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 /// The width of the whole list, where the window has it.
 pub const width = 1240;

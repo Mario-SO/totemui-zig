@@ -50,3 +50,79 @@ test "a decorative layer ignores the pointer" {
     try support.click("go", Scene.frame);
     try std.testing.expectEqual(1, Scene.clicks);
 }
+
+/// Whatever reads the pointer without a `Control`.
+const Mixed = struct {
+    var clock: totemui.Clock = .init(.fps60);
+    var interactive = true;
+    var buffer: [16]u8 = @splat(0);
+    var ran = false;
+    var log_id: dvui.Id = .zero;
+
+    const lines: [12]totemui.readouts.log.Entry = lines: {
+        var entries: [12]totemui.readouts.log.Entry = undefined;
+        for (&entries, 0..) |*entry, i| entry.* = .{ .id = i, .text = "LINE" };
+        break :lines entries;
+    };
+
+    fn frame() !dvui.App.Result {
+        const field = totemui.parallax(@src(), .{ .clock = &clock }, .{ .min_size_content = .{ .w = 600, .h = 600 } });
+        defer field.deinit();
+        const layer = totemui.layer(@src(), .{ .depth = 0, .interactive = interactive }, .{});
+        defer layer.deinit();
+        const column = totemui.kit.layout.column(@src(), .{ .gap = 20 }, .{});
+        defer column.deinit();
+        _ = totemui.textInput(@src(), .{
+            .label = "Name",
+            .value = .{ .buffer = &buffer },
+            .om = .{ .label = .on },
+        }, .{ .tag = "input" });
+        const menu = totemui.commandMenu(@src(), .{ .label = "Run", .commands = &.{
+            .{ .id = "one", .label = "ONE" },
+            .{ .id = "two", .label = "TWO" },
+        } }, .{ .tag = "menu" });
+        if (menu.selected != null) ran = true;
+        var rate: []const u8 = "a";
+        _ = totemui.dropdown(@src(), .{
+            .label = "RATE",
+            .value = &rate,
+            .options = &.{.{ .id = "a", .label = "ALPHA" }},
+            .om = .{ .label = .on },
+        }, .{ .tag = "rate" });
+        totemui.log(@src(), .{ .label = "Log", .entries = &lines, .lines = 3 }, .{ .tag = "log" });
+        var view: []const u8 = "a";
+        const tabs = totemui.tabs(@src(), .{ .label = "Views", .tabs = &.{.{ .id = "a", .label = "A" }}, .value = &view }, .{ .tag = "tabs" });
+        defer tabs.deinit();
+        totemui.label(@src(), .{ .text = "PANEL" }, .{});
+        return .ok;
+    }
+
+    /// Click somewhere around a tagged control. Returns whether anything took the focus.
+    fn clicked(tag: []const u8, x: f32, y: f32) !bool {
+        dvui.focusWidget(null, null, null);
+        _ = try support.step(frame);
+        try support.moveTo(tag, x, y);
+        try dvui.testing.click(.left);
+        for (0..2) |_| _ = try support.step(frame);
+        return dvui.focusedWidgetId() != null;
+    }
+};
+
+test "nothing on a decorative layer takes the pointer" {
+    var stage = try support.open();
+    defer stage.deinit();
+    for ([_]bool{ true, false }) |interactive| {
+        Mixed.interactive = interactive;
+        Mixed.ran = false;
+        try support.settle(Mixed.frame);
+        // The text, its label, a command, the label of a list, a log and the panel under tabs.
+        try std.testing.expectEqual(interactive, try Mixed.clicked("input", 4, 4));
+        try std.testing.expectEqual(interactive, try Mixed.clicked("input", 4, -28));
+        try std.testing.expectEqual(interactive, try Mixed.clicked("menu", 4, 4));
+        _ = try Mixed.clicked("menu", 10, 35);
+        try std.testing.expectEqual(interactive, Mixed.ran);
+        try std.testing.expectEqual(interactive, try Mixed.clicked("rate", 4, -12));
+        try std.testing.expectEqual(interactive, try Mixed.clicked("log", 10, 10));
+        try std.testing.expectEqual(interactive, try Mixed.clicked("tabs", 4, 34));
+    }
+}

@@ -3,14 +3,14 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const art = @import("../internal/art.zig");
+const art = @import("../kit/art.zig");
 const glyph = @import("../internal/glyph.zig");
 const keycap = @import("../internal/keycap.zig");
 const label = @import("label.zig");
 const part = @import("../internal/part.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Input = enum { key, chord, gamepad, midi };
 

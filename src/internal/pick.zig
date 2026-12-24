@@ -1,6 +1,7 @@
 //! Items of a list whose keyboard belongs to something else: the field above it, or the button that
 //! opened it. Pointing at an item and clicking it never moves the focus.
 const dvui = @import("dvui");
+const Layer = @import("../parallax.zig").Layer;
 
 pub const Touch = struct {
     /// The pointer moved over it this frame. A list that scrolls under a still pointer does not count.
@@ -17,6 +18,7 @@ pub fn touch(wd: *dvui.WidgetData, disabled: bool) Touch {
         dvui.AccessKit.nodeAddAction(node, dvui.AccessKit.Action.click);
     };
     var result: Touch = .{};
+    if (Layer.decorative()) return result;
     for (dvui.events()) |*event| {
         if (event.evt != .mouse or !dvui.eventMatchSimple(event, wd)) continue;
         const mouse = event.evt.mouse;
@@ -55,6 +57,7 @@ pub fn touch(wd: *dvui.WidgetData, disabled: bool) Touch {
 
 /// Keep the keyboard where it is when a click lands between the items. Call it after them.
 pub fn keepFocus(wd: *dvui.WidgetData) void {
+    if (Layer.decorative()) return;
     for (dvui.events()) |*event| {
         if (event.evt != .mouse or event.evt.mouse.action != .focus) continue;
         if (dvui.eventMatchSimple(event, wd)) event.handle(@src(), wd);

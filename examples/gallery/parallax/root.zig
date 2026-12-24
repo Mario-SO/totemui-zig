@@ -7,7 +7,7 @@ const copies = @import("copies.zig");
 const Shared = @import("../shared.zig").Shared;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const State = struct {
     level: Shared.Level = .{},
@@ -40,7 +40,7 @@ pub fn draw(state: *State, shared: *Shared) void {
     defer page.deinit();
     const room = page.wd.contentRect().w;
     drawSettings(state, room);
-    totemui.text.paragraph(@src(), note, .{ .color = totemui.theme.tone(.muted) }, .{
+    totemui.kit.text.paragraph(@src(), note, .{ .color = totemui.theme.tone(.muted) }, .{
         .expand = if (room < note_width) .horizontal else .none,
         .min_size_content = .width(if (room < note_width) 0 else note_width),
         .margin = .{ .h = 16 },

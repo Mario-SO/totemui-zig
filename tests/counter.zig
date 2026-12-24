@@ -12,7 +12,7 @@ const Scene = struct {
     }
 
     fn frame() !dvui.App.Result {
-        const column = totemui.layout.column(@src(), .{}, .{});
+        const column = totemui.kit.layout.column(@src(), .{}, .{});
         defer column.deinit();
         totemui.counter(@src(), .{ .current = 700, .total = 1000 }, .{ .tag = "short" });
         totemui.counter(@src(), .{ .current = 700, .total = 1000, .om = .{ .remaining = .on } }, .{ .tag = "inline" });

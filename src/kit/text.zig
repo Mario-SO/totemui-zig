@@ -37,32 +37,36 @@ pub const Face = struct {
     /// Width of a line, including the tracking after its last character. `Font.textSize` leaves out
     /// one letter space, but not for a single character, so this adds the advances up itself.
     pub fn width(face: Face, string: []const u8) f32 {
+        return face.prefix(string, std.math.inf(f32)).width;
+    }
+
+    const Prefix = struct { len: usize, width: f32 };
+
+    /// The longest start of a line that is no wider than `limit`. Text without glyphs or a scale
+    /// has no width, so all of it fits.
+    fn prefix(face: Face, string: []const u8, limit: f32) Prefix {
         const s = dvui.parentGet().screenRectScale(.{}).s;
-        if (string.len == 0 or s == 0) return 0;
+        if (string.len == 0 or s == 0) return .{ .len = string.len, .width = 0 };
         const sized = face.font();
         const window = dvui.currentWindow();
-        const entry = dvui.fontCacheGet(sized.withSize(sized.size * s)) catch return 0;
+        const entry = dvui.fontCacheGet(sized.withSize(sized.size * s)) catch return .{ .len = string.len, .width = 0 };
         var total: f32 = 0;
-        var codepoints = (std.unicode.Utf8View.init(string) catch return 0).iterator();
-        while (codepoints.nextCodepoint()) |codepoint| {
-            const glyph = entry.glyphInfoGetOrReplacement(window.gpa, codepoint) catch return total / s;
-            total += @round(glyph.advance + face.tracking * s);
+        var codepoints = (std.unicode.Utf8View.init(string) catch return .{ .len = string.len, .width = 0 }).iterator();
+        var end: usize = 0;
+        while (codepoints.nextCodepoint()) |codepoint| : (end = codepoints.i) {
+            const glyph = entry.glyphInfoGetOrReplacement(window.gpa, codepoint) catch return .{ .len = string.len, .width = total / s };
+            const next = total + @round(glyph.advance + face.tracking * s);
+            if (next / s > limit) break;
+            total = next;
         }
-        return total / s;
+        return .{ .len = end, .width = total / s };
     }
 
     /// The most of a line that fits in `room`: all of it, or as much as leaves room for an ellipsis.
     pub fn fit(face: Face, string: []const u8, room: f32) []const u8 {
         // The tracking after the last character may hang over the edge.
         if (face.width(string) - face.tracking <= room) return string;
-        const limit = room - face.width(ellipsis) + face.tracking;
-        var codepoints = (std.unicode.Utf8View.init(string) catch return "").iterator();
-        var end: usize = 0;
-        while (codepoints.nextCodepointSlice()) |_| {
-            if (face.width(string[0..codepoints.i]) > limit) break;
-            end = codepoints.i;
-        }
-        return string[0..end];
+        return string[0..face.prefix(string, room - face.width(ellipsis) + face.tracking).len];
     }
 };
 
@@ -146,7 +150,7 @@ pub fn paragraph(src: std.lang.SourceLocation, string: []const u8, style: Style,
 }
 
 /// A paragraph that also breaks a word longer than a line, for text that nobody has written yet.
-pub const wrapped = @import("wrap.zig").draw;
+pub const wrapped = @import("../internal/wrap.zig").draw;
 
 /// Greedy line breaking. A word longer than the limit keeps a line of its own.
 pub const LineIterator = struct {

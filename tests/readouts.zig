@@ -5,7 +5,7 @@ const support = @import("support.zig");
 
 const dvui = totemui.dvui;
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 const Scene = struct {
     const samples = [_]f64{ 10, 40, 20, 90 };
@@ -24,7 +24,7 @@ const Scene = struct {
             const slim = layout.column(@src(), .{}, .{ .min_size_content = .width(80), .max_size_content = .width(80) });
             defer slim.deinit();
             // Eleven characters of 7px fit. The second word starts a line, and breaks twice.
-            totemui.text.wrapped(@src(), "A BBBBBBBBBBBBBBBBBBBBBBBB", .{ .color = totemui.theme.tone(.paper) }, .{ .tag = "wrapped" });
+            totemui.kit.text.wrapped(@src(), "A BBBBBBBBBBBBBBBBBBBBBBBB", .{ .color = totemui.theme.tone(.paper) }, .{ .tag = "wrapped" });
         }
         return .ok;
     }

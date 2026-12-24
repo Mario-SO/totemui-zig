@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const chrome = @import("chrome.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 /// With less room than this the sections go below each other. The widest pair fits exactly.
 pub const two_columns = 684;

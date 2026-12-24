@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const Timeline = @import("../shared.zig").Shared.Timeline;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const Props = struct {
     timeline: *Timeline,

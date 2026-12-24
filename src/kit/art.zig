@@ -1,7 +1,7 @@
 //! The library's one-color pixel art, one character per logical pixel.
 //!
 //! Ported from the SVG assets of totemui-react. Paint one with `Painter.art`, which supplies the
-//! color, or place it as a widget with `glyph.draw`.
+//! color.
 const std = @import("std");
 
 pub const Art = struct {

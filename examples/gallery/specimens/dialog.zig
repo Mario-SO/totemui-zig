@@ -19,7 +19,7 @@ pub fn draw(state: *State, _: *Shared) void {
         .actions = .init(&state.asking, drawActions),
     }, .{}) orelse return;
     defer dialog.deinit();
-    totemui.text.draw(@src(), "All 6 entries will be removed.", .{ .color = totemui.theme.tone(.paper), .line = 16 }, .{});
+    totemui.kit.text.draw(@src(), "All 6 entries will be removed.", .{ .color = totemui.theme.tone(.paper), .line = 16 }, .{});
 }
 
 fn drawActions(asking: *bool, _: totemui.readouts.dialog.Reading) void {

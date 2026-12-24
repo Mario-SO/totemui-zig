@@ -13,7 +13,7 @@
 //!     if (i == current) handOver(&surface, &handle);
 const std = @import("std");
 const dvui = @import("dvui");
-const Control = @import("control.zig").Control;
+const Control = @import("../kit/control.zig").Control;
 
 /// Options of a control that covers a plot. It has no role: the plot is the group, and the small
 /// controls are what assistive technology reads. Tab goes to those as well.

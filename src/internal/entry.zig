@@ -15,9 +15,10 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const text = @import("text.zig");
-const Keys = @import("control.zig").Keys;
-const Painter = @import("pixels.zig").Painter;
+const text = @import("../kit/text.zig");
+const Layer = @import("../parallax.zig").Layer;
+const Keys = @import("../kit/control.zig").Keys;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 const TextEntryWidget = dvui.TextEntryWidget;
 
@@ -112,9 +113,11 @@ pub const Entry = struct {
         self.widget.init(src, .{ .text = options.storage.option() }, placed);
         const wd = self.widget.data();
         self.state = dvui.dataGetPtrDefault(null, wd.id, "_entry", State, .{});
+        if (Layer.decorative()) self.widget.scroll.scroll.?.init_opts.process_events_after = false;
+        // This one is only for the cursor of the pointer.
+        if (options.disabled or Layer.decorative()) self.widget.textLayout.process_events_in_deinit = false;
         if (options.disabled) {
             if (self.focused()) dvui.focusWidget(null, null, null);
-            self.widget.textLayout.process_events_in_deinit = false;
             if (wd.accesskit_node()) |node| dvui.AccessKit.nodeSetDisabled(node);
         } else Keys.set(wd.id, .{ .text = true });
         if (options.placeholder.len > 0) if (wd.accesskit_node()) |node| {
@@ -148,8 +151,9 @@ pub const Entry = struct {
                     .value => |value| self.state.composing = value.selected and value.txt.len > 0,
                     .selection => {},
                 },
-                .mouse => |mouse| if (mouse.action == .focus) {
-                    self.state.clicked = true;
+                .mouse => |mouse| {
+                    if (Layer.decorative()) continue;
+                    if (mouse.action == .focus) self.state.clicked = true;
                 },
                 else => {},
             }

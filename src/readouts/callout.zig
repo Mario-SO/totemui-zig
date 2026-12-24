@@ -3,10 +3,10 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const layout = @import("../internal/layout.zig");
-const text = @import("../internal/text.zig");
+const layout = @import("../kit/layout.zig");
+const text = @import("../kit/text.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Accent = enum {
     neutral,

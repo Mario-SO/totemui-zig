@@ -6,7 +6,7 @@ const theme = @import("../theme.zig");
 const label = @import("label.zig");
 const number = @import("../internal/number.zig");
 const part = @import("../internal/part.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 
 pub const Treatment = enum { inverse, plain, accent };

@@ -3,21 +3,22 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const access = @import("../internal/access.zig");
-const art = @import("../internal/art.zig");
+const art = @import("../kit/art.zig");
 const binding = @import("../readouts/binding.zig");
 const bindings = @import("../bindings.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const fit = @import("../internal/fit.zig");
 const frames = @import("../internal/frame.zig");
+const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const meter = @import("../readouts/meter.zig");
 const part = @import("../internal/part.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const value = @import("../readouts/value.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Reading = struct {
     action: []const u8,
@@ -189,7 +190,7 @@ fn release(strike: *?Strike, result: *Result, cancelled: bool) void {
 }
 
 fn strikes(props: Props, key: dvui.Event.Key) bool {
-    if (key.mod.control() or key.mod.command() or key.mod.alt()) return false;
+    if (!keys.plain(key)) return false;
     if (key.code == .space or key.code == .enter or key.code == .kp_enter) return true;
     const shortcut = props.shortcut orelse return false;
     const chord = bindings.Chord.parse(shortcut) catch return false;

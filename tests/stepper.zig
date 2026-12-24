@@ -20,7 +20,7 @@ const Scene = struct {
     }
 
     fn frame() !dvui.App.Result {
-        const block = totemui.layout.column(@src(), .{}, .{ .tag = "block" });
+        const block = totemui.kit.layout.column(@src(), .{}, .{ .tag = "block" });
         defer block.deinit();
         const result = totemui.stepper(@src(), .{
             .label = "Bank",

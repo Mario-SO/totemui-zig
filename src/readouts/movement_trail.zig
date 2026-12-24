@@ -6,13 +6,13 @@ const theme = @import("../theme.zig");
 const anchor = @import("../internal/anchor.zig");
 const contract = @import("../internal/contract.zig");
 const grid = @import("grid.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const marker = @import("marker.zig");
 const part = @import("../internal/part.zig");
 const position = @import("../internal/position.zig");
 const range = @import("../internal/range.zig");
 const Frame = @import("../internal/frame.zig").Frame;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 const AxisRange = types.AxisRange;
 const Point = types.Point;

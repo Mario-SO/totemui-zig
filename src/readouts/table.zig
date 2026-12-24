@@ -4,12 +4,13 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
-const text = @import("../internal/text.zig");
+const identity = @import("../internal/identity.zig");
+const layout = @import("../kit/layout.zig");
+const text = @import("../kit/text.zig");
 const value = @import("value.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Align = enum { start, end };
 
@@ -48,14 +49,16 @@ pub const Selected = union(enum) {
     none,
     /// The id of the row to show as selected.
     shown: []const u8,
-    /// The same, for people to change: the table writes the id of the row they pick. It may start
-    /// empty.
+    /// The same, for people to change: the table writes the id of the row they pick, a slice that must
+    /// outlive the frame. It may start empty.
     choice: *[]const u8,
 };
 
 pub const Props = struct {
     label: []const u8,
     columns: []const Column,
+    /// Every row is laid out on every frame, also those out of view, so pass the last few hundred
+    /// rather than all there are.
     rows: []const Row,
     selected: Selected = .none,
     om: Om = .{},
@@ -193,7 +196,7 @@ fn drawHeader(props: Props, grid: Grid) void {
         // Without a header the names are still there for assistive technology.
         const shown = props.om.header;
         const wd = slot(@src(), .{
-            .id_extra = c,
+            .id_extra = identity.extra(column.id),
             .name = "Table column",
             .role = .column_header,
             .label = .{ .text = column.label },
@@ -223,7 +226,7 @@ fn drawRow(src: std.lang.SourceLocation, props: Props, grid: Grid, row: Row, r: 
         const arena = dvui.currentWindow().arena();
         var control: controls.Control = undefined;
         control.init(src, .{ .size = rect.size() }, .{
-            .id_extra = r,
+            .id_extra = identity.extra(row.id),
             .rect = rect,
             .tag = if (dvui.parentGet().data().options.tag) |tag| arena.print("{s} {s}", .{ tag, row.id }) catch null else null,
             .label = .{ .text = arena.print("Select {s}", .{row.label orelse row.id}) catch row.id },
@@ -261,6 +264,8 @@ fn isSelected(props: Props, row: Row) bool {
 
 fn drawCell(grid: Grid, row: Row, r: usize, column: Column, c: usize, color: dvui.Color) void {
     const index = r * grid.lefts.len + c;
+    // What a custom cell holds keeps the focus while the table is sorted.
+    const id = identity.both(row.id, column.id);
     const size = grid.sizeOf(row, r, c);
     const rect: dvui.Rect = .{
         .x = grid.place(column, c, size.w),
@@ -269,7 +274,7 @@ fn drawCell(grid: Grid, row: Row, r: usize, column: Column, c: usize, color: dvu
         .h = grid.heights[r],
     };
     if (row.cells[c] == .custom) {
-        const box = layout.row(@src(), .{}, .{ .id_extra = index, .rect = rect, .padding = .{ .y = 1 } });
+        const box = layout.row(@src(), .{}, .{ .id_extra = id, .rect = rect, .padding = .{ .y = 1 } });
         defer {
             // The box learns its size while it is drawn. A change needs another frame.
             const inner = box.wd.id;
@@ -283,7 +288,7 @@ fn drawCell(grid: Grid, row: Row, r: usize, column: Column, c: usize, color: dvu
     }
     const string = stringOf(row.cells[c]);
     const wd = slot(@src(), .{
-        .id_extra = index,
+        .id_extra = id,
         .name = "Table cell",
         .role = .cell,
         .label = .{ .text = string },

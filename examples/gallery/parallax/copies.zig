@@ -4,8 +4,8 @@ const totemui = @import("totemui");
 const channel_strip = @import("../recipes/channel_strip.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
-const Painter = totemui.pixels.Painter;
+const layout = totemui.kit.layout;
+const Painter = totemui.kit.pixels.Painter;
 const FieldProps = @typeInfo(@TypeOf(totemui.parallax)).@"fn".param_types[1].?;
 
 pub const Depth = enum {

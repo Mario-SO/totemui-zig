@@ -1,7 +1,7 @@
 //! Circles for dials and radar plots, one logical pixel thick.
 const std = @import("std");
 const dvui = @import("dvui");
-const pixels = @import("pixels.zig");
+const pixels = @import("../kit/pixels.zig");
 
 const number = pixels.number;
 

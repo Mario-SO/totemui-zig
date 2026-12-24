@@ -3,7 +3,7 @@ const std = @import("std");
 const totemui = @import("totemui");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const theme = totemui.theme;
 
 /// One option per tag of an enum, on as many lines as it takes.
@@ -146,7 +146,7 @@ pub fn focusable(src: std.lang.SourceLocation, enabled: bool, name: []const u8) 
     }
     const focused = enabled and wd.id == dvui.focusedWidgetId();
     const size = wd.borderRect().size();
-    var painter: totemui.pixels.Painter = .init(wd.borderRectScale());
+    var painter: totemui.kit.pixels.Painter = .init(wd.borderRectScale());
     painter.border(0, 0, size.w, size.h, 1, if (focused) theme.tone(.blue) else theme.current().line);
     painter.finish();
     return row;
@@ -169,27 +169,27 @@ pub const Link = struct {
 
 /// A text link. Returns whether it was followed.
 pub fn link(src: std.lang.SourceLocation, props: Link, opts: dvui.Options) bool {
-    const face = totemui.text.body;
+    const face = totemui.kit.text.body;
     const code_width = face.width(props.code);
     const gap: f32 = if (props.code.len > 0) 8 else 0;
     const named: dvui.Options = .{ .name = "Link", .role = .link, .label = .{ .text = props.text } };
-    var control: totemui.control.Control = undefined;
+    var control: totemui.kit.control.Control = undefined;
     control.init(src, .{ .size = .{ .w = face.width(props.text) + gap + code_width, .h = 15 } }, named.override(opts));
     defer control.deinit();
     const followed = control.click() != null;
 
     const rs = control.wd.contentRectScale();
-    var painter: totemui.pixels.Painter = .init(rs);
+    var painter: totemui.kit.pixels.Painter = .init(rs);
     control.drawRing(&painter, .blue);
     painter.finish();
-    totemui.text.paint(rs, props.text, 0, 1, .{ .color = theme.tone(if (props.current or (props.lights_up and control.hot())) .blue else .paper) });
+    totemui.kit.text.paint(rs, props.text, 0, 1, .{ .color = theme.tone(if (props.current or (props.lights_up and control.hot())) .blue else .paper) });
     if (props.underlined) {
-        var line: totemui.pixels.Painter = .init(rs);
+        var line: totemui.kit.pixels.Painter = .init(rs);
         line.rect(0, 13, face.width(props.text), 1, theme.tone(.blue));
         line.finish();
     }
     const right = control.wd.contentRect().w - code_width;
-    totemui.text.paint(rs, props.code, right, 1, .{ .color = theme.tone(.muted) });
+    totemui.kit.text.paint(rs, props.code, right, 1, .{ .color = theme.tone(.muted) });
     return followed;
 }
 
@@ -202,7 +202,7 @@ pub const Fps = struct {
     label: []const u8,
     flat: bool = false,
     fill: ?totemui.Tone = null,
-    face: totemui.text.Face = totemui.text.body,
+    face: totemui.kit.text.Face = totemui.kit.text.body,
 };
 
 pub fn fpsWith(src: std.lang.SourceLocation, props: Fps, clock: *totemui.Clock) void {
@@ -228,12 +228,12 @@ pub fn fpsWith(src: std.lang.SourceLocation, props: Fps, clock: *totemui.Clock) 
 
 /// A line of muted text.
 pub fn note(src: std.lang.SourceLocation, text: []const u8) void {
-    totemui.text.draw(src, text, .{ .color = theme.tone(.muted) }, .{});
+    totemui.kit.text.draw(src, text, .{ .color = theme.tone(.muted) }, .{});
 }
 
 /// Muted text that wraps in a narrow column.
 pub fn remark(src: std.lang.SourceLocation, text: []const u8) void {
-    totemui.text.paragraph(src, text, .{ .color = theme.tone(.muted) }, .{
+    totemui.kit.text.paragraph(src, text, .{ .color = theme.tone(.muted) }, .{
         .min_size_content = .{ .w = 252 },
         .max_size_content = .width(252),
         .expand = .none,

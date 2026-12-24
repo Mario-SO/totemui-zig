@@ -10,7 +10,7 @@ const launch = @import("launch.zig");
 const monitor = @import("monitor.zig");
 const synth = @import("synth.zig");
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 /// The most that the page takes.
 pub const width = 1224;
@@ -132,7 +132,7 @@ fn drawAbout(state: *State, template: Template) void {
 /// Muted text in lines of a comfortable length.
 fn drawProse(string: []const u8, id: usize) void {
     const line = @min(546, kit.room());
-    totemui.text.paragraph(@src(), string, .{ .color = totemui.theme.tone(.muted), .line = 16 }, .{
+    totemui.kit.text.paragraph(@src(), string, .{ .color = totemui.theme.tone(.muted), .line = 16 }, .{
         .id_extra = id,
         .expand = .none,
         .min_size_content = .width(line),

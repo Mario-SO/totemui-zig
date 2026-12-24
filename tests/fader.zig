@@ -171,3 +171,27 @@ test "a disabled fader cannot be moved" {
     _ = try support.step(Fader.frame);
     try std.testing.expectEqual(50, Fader.gain);
 }
+
+test "disabling cuts an edit short, whatever made it" {
+    var stage = try Fader.start();
+    defer Fader.finish(&stage);
+    try support.focus("gain", Fader.frame);
+    try support.hold(.right, .none);
+    _ = try support.step(Fader.frame);
+    try std.testing.expectEqual(51, Fader.gain);
+    Fader.disabled = true;
+    for (0..2) |_| _ = try support.step(Fader.frame);
+    try std.testing.expectEqual(50, Fader.gain);
+
+    Fader.disabled = false;
+    Fader.wheel = true;
+    try dvui.testing.moveTo("gain");
+    _ = try support.step(Fader.frame);
+    _ = try stage.window.addEventMouseWheel(65, .vertical, null);
+    _ = try support.step(Fader.frame);
+    try std.testing.expectEqual(52, Fader.gain);
+    Fader.disabled = true;
+    for (0..4) |_| _ = try support.step(Fader.frame);
+    try std.testing.expectEqual(50, Fader.gain);
+    try Fader.expectCommits(&.{});
+}

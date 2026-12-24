@@ -46,9 +46,11 @@ pub fn build(b: *std.Build) void {
     b.step("screenshot", "Save a view or a specimen: zig build screenshot -- fader fader.png").dependOn(&run_screenshot.step);
 
     const paths = &.{ "build.zig", "build.zig.zon", "examples", "src", "tests", "tools" };
-    const fmt = b.addFmt(.{ .paths = b.pathList(paths) });
+    // Building the consumer unpacks the dependencies there, and they have a style of their own.
+    const exclude_paths = b.pathList(&.{"tests/consumer/zig-pkg"});
+    const fmt = b.addFmt(.{ .paths = b.pathList(paths), .exclude_paths = exclude_paths });
     b.step("fmt", "Format the source").dependOn(&fmt.step);
-    const fmt_check = b.addFmt(.{ .paths = b.pathList(paths), .check = true });
+    const fmt_check = b.addFmt(.{ .paths = b.pathList(paths), .exclude_paths = exclude_paths, .check = true });
 
     const check = b.step("check", "Compile everything and check the formatting, without running anything");
     check.dependOn(&fmt_check.step);

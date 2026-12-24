@@ -5,14 +5,17 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const binding = @import("../readouts/binding.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const entries = @import("../internal/entry.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const identity = @import("../internal/identity.zig");
+const layout = @import("../kit/layout.zig");
 const pick = @import("../internal/pick.zig");
-const text = @import("../internal/text.zig");
-const pixels = @import("../internal/pixels.zig");
+const text = @import("../kit/text.zig");
+const pixels = @import("../kit/pixels.zig");
+const Layer = @import("../parallax.zig").Layer;
 const Painter = pixels.Painter;
+const lower = @import("../internal/fold.zig").lower;
 
 pub const Command = struct {
     id: []const u8,
@@ -77,16 +80,15 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
     if (props.width == null and outside.expand == null) outside.expand = .horizontal;
     const across: dvui.Options = .{ .expand = outside.expand };
     var before: Reading = .{ .query = "", .matches = &.{}, .active = null, .disabled = props.disabled };
+    const owner = frames.idOf(src, opts);
     if (props.regions.any()) {
         // The regions ahead of the menu show what it showed last.
-        const id = dvui.parentGet().extendId(src, opts.idExtra());
-        if (dvui.dataGetPtr(null, id, "_menu", State)) |state| {
+        if (dvui.dataGetPtr(null, owner, "_menu", State)) |state| {
             before = read(props, std.mem.sliceTo(&state.query, 0), listFor(props, state), state.index);
         }
     }
     var frame: frames.Frame(Reading) = .init(src, "CommandMenu", props.regions, before, outside);
     defer frame.deinit();
-    const owner = if (frame.outer) |outer| outer.wd.id else frame.core.wd.id;
     const state = dvui.dataGetPtrDefault(null, owner, "_menu", State, .{});
 
     const alpha = dvui.alpha(if (props.disabled) controls.disabled_alpha else 1);
@@ -196,13 +198,15 @@ fn drawField(src: std.lang.SourceLocation, props: Props, state: *State, width: f
     const wd = entry.widget.data();
     if (props.auto_focus and !props.disabled and dvui.firstFrame(wd.id)) entry.focus(null);
 
-    // Typing changes the list under the keys that follow in the same frame.
+    // Typing changes the list under the keys that follow in the same frame. The entry only knows that
+    // it did so at some point, and an arrow since then must not start over.
+    const arena = dvui.currentWindow().arena();
     var listed = listFor(props, state);
-    var length = entry.contents().len;
+    var seen = arena.dupe(u8, entry.contents()) catch "";
     var run = false;
     while (entry.next()) |key| {
-        if (entry.contents().len != length or entry.changed()) {
-            length = entry.contents().len;
+        if (!std.mem.eql(u8, seen, entry.contents())) {
+            seen = arena.dupe(u8, entry.contents()) catch "";
             state.index = 0;
             state.follow = true;
             listed = listFor(props, state);
@@ -224,7 +228,7 @@ fn drawField(src: std.lang.SourceLocation, props: Props, state: *State, width: f
         entry.consume();
         dvui.refresh(null, @src(), wd.id);
     }
-    if (entry.changed()) {
+    if (!std.mem.eql(u8, seen, entry.contents())) {
         state.index = 0;
         state.follow = true;
         listed = listFor(props, state);
@@ -234,7 +238,7 @@ fn drawField(src: std.lang.SourceLocation, props: Props, state: *State, width: f
     defer entry.deinit();
     return .{
         .listed = listed,
-        .query = dvui.currentWindow().arena().dupe(u8, entry.contents()) catch "",
+        .query = arena.dupe(u8, entry.contents()) catch "",
         .run = run,
         .focused = entry.focused(),
         .pressed = entry.pressed(),
@@ -252,7 +256,7 @@ fn drawList(src: std.lang.SourceLocation, props: Props, listed: Order, state: *S
         state.follow = false;
         state.scroll.viewport.y = listed.follow(state.index, state.scroll.viewport.y, height);
     }
-    const scroll = dvui.scrollArea(src, .{ .scroll_info = &state.scroll, .vertical_bar = .auto_overlay }, .{
+    const scroll = dvui.scrollArea(src, .{ .scroll_info = &state.scroll, .vertical_bar = .auto_overlay, .process_events_after = !Layer.decorative() }, .{
         .role = .list_box,
         .label = .{ .text = props.label },
         .background = false,
@@ -270,14 +274,14 @@ fn drawList(src: std.lang.SourceLocation, props: Props, listed: Order, state: *S
         const command = props.commands[found.command];
         if (listed.titled(i)) {
             if (group) |last| last.deinit();
-            group = drawGroup(@src(), command.group.?, i);
+            group = drawGroup(@src(), command.group.?);
         } else if (listed.grouped and command.group == null) {
             if (group) |last| last.deinit();
             group = null;
         }
         const disabled = props.disabled or command.disabled;
         const row = layout.row(@src(), .{ .gap = 12, .cross = .center }, .{
-            .id_extra = i,
+            .id_extra = identity.extra(command.id),
             .role = .list_box_option,
             .label = .{ .text = command.label },
             .padding = .{ .x = padding, .w = padding },
@@ -299,9 +303,9 @@ fn drawList(src: std.lang.SourceLocation, props: Props, listed: Order, state: *S
     return result;
 }
 
-fn drawGroup(src: std.lang.SourceLocation, name: []const u8, index: usize) *layout.Flex {
+fn drawGroup(src: std.lang.SourceLocation, name: []const u8) *layout.Flex {
     const group = layout.column(src, .{}, .{
-        .id_extra = index,
+        .id_extra = identity.extra(name),
         .role = .group,
         .label = .{ .text = name },
         .expand = .horizontal,
@@ -510,16 +514,11 @@ fn wordy(character: u21) bool {
     return character >= 0xC0 or std.ascii.isAlphanumeric(@intCast(character & 0x7F)) and character < 0x80;
 }
 
-/// The characters in lower case: Latin, Greek and Cyrillic.
+/// The characters in lower case.
 fn fold(arena: std.mem.Allocator, string: []const u8) ![]const u21 {
     var characters: std.ArrayList(u21) = .empty;
     var iterator = (std.unicode.Utf8View.init(string) catch return &.{}).iterator();
-    while (iterator.nextCodepoint()) |character| try characters.append(arena, switch (character) {
-        'A'...'Z', 0xC0...0xD6, 0xD8...0xDE, 0x391...0x3A9, 0x410...0x42F => character + 32,
-        0x400...0x40F => character + 80,
-        0x100...0x137, 0x14A...0x177 => character | 1,
-        else => character,
-    });
+    while (iterator.nextCodepoint()) |character| try characters.append(arena, lower(character));
     return characters.items;
 }
 
@@ -543,6 +542,17 @@ test "whole words come first, then scattered letters, then keywords" {
         try std.testing.expectEqual(i == 0 or i == 5 or i == 6, marked);
     }
     try std.testing.expect(order.found[3].letters.len == 0);
+}
+
+test "a search ignores the case of any letter" {
+    var arena_state: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena_state.deinit();
+    const commands = [_]Command{ .{ .id = "a", .label = "ŁADUJ ŻÓŁĆ" }, .{ .id = "b", .label = "MUTE", .keywords = "ŽLUŤ" } };
+    for ([_][]const u8{ "ład", "żół", "žlu" }, [_]usize{ 0, 0, 1 }) |query, command| {
+        const order = try search(arena_state.allocator(), &commands, query);
+        try std.testing.expectEqual(1, order.found.len);
+        try std.testing.expectEqual(command, order.found[0].command);
+    }
 }
 
 test "groups keep their first position, and scrolling follows the selection" {

@@ -4,7 +4,7 @@ const chrome = @import("../chrome.zig");
 const Shared = @import("../shared.zig").Shared;
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const State = struct {
     style: totemui.readouts.playhead.Treatment = .checker,
@@ -22,7 +22,7 @@ pub fn draw(state: *State, shared: *Shared) void {
     };
     const strip = layout.row(@src(), .{}, .{ .min_size_content = .{ .w = strip_width, .h = @max(64, size.h) } });
     defer strip.deinit();
-    var painter: totemui.pixels.Painter = .init(strip.wd.contentRectScale());
+    var painter: totemui.kit.pixels.Painter = .init(strip.wd.contentRectScale());
     painter.rect(0, 0, strip_width, 8, totemui.theme.current().line);
     painter.finish();
     // The middle of the playhead stands on the time.

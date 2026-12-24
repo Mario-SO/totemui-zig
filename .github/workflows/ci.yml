@@ -32,3 +32,12 @@ jobs:
       # The library, gallery and tools for this system, and the formatting.
       - run: zig build check
       - run: zig build test
+      # Support for screen readers is off by default, so nothing above compiles it.
+      - if: runner.os == 'Linux'
+        run: zig build check -Daccesskit=static
+      # An app in a package of its own, whose source is the quickstart in the README.
+      - if: runner.os == 'Linux'
+        working-directory: tests/consumer
+        run: |
+          sed -n '/^\/\/ src\/main.zig$/,/^```$/p' ../../README.md | sed '1d;$d' | diff - src/main.zig
+          zig build

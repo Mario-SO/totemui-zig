@@ -4,15 +4,18 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
+const fold = @import("../internal/fold.zig");
 const frames = @import("../internal/frame.zig");
+const identity = @import("../internal/identity.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const part = @import("../internal/part.zig");
 const pick = @import("../internal/pick.zig");
-const pixels = @import("../internal/pixels.zig");
+const pixels = @import("../kit/pixels.zig");
 const roving = @import("../internal/roving.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
+const Layer = @import("../parallax.zig").Layer;
 const Painter = pixels.Painter;
 
 pub const Option = struct {
@@ -34,7 +37,8 @@ pub const Om = struct { label: types.Part(Reading, LabelProps) = .off };
 
 pub const Props = struct {
     label: []const u8,
-    /// The id of the selected option. The dropdown writes ids from `options` here.
+    /// The id of the selected option. The dropdown writes ids from `options` here: the slices
+    /// themselves, which must outlive the frame.
     value: *[]const u8,
     options: []const Option,
     disabled: bool = false,
@@ -108,14 +112,32 @@ const Geometry = struct {
 
 const State = struct {
     open: bool = false,
-    /// The option that Enter picks.
+    /// The option that Enter picks, among those of this frame.
     index: ?usize = null,
+    /// The hash of its id, which finds it again when the options change.
+    highlighted: ?u64 = null,
     /// The keyboard moved the index, so it shows.
     keyed: bool = false,
     /// The index moved, and the list has yet to scroll there.
     follow: bool = false,
     scroll: dvui.ScrollInfo = .{ .vertical = .given },
     search: Search = .{},
+
+    /// Put the highlight back on the option it was on. If that one is gone or disabled, the selected
+    /// option takes over.
+    fn reconcile(state: *State, options: []const Option, chosen: ?usize) void {
+        const id = state.highlighted orelse {
+            state.index = null;
+            return;
+        };
+        state.index = for (options, 0..) |option, i| {
+            if (identity.hash(option.id) == id and !option.disabled) break i;
+        } else chosen;
+    }
+
+    fn remember(state: *State, options: []const Option) void {
+        state.highlighted = if (state.open) if (state.index) |i| identity.hash(options[i].id) else null else null;
+    }
 };
 
 /// `block` also holds the label. A click on it reaches the control.
@@ -134,6 +156,8 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetDa
     defer control.deinit();
     const state = dvui.dataGetPtrDefault(null, control.wd.id, "_dropdown", State, .{});
     if (props.disabled) state.open = false;
+    state.reconcile(props.options, chosen);
+    defer state.remember(props.options);
 
     var picked: ?Pick = null;
     while (control.next()) |input| switch (input) {
@@ -163,7 +187,7 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetDa
         else => {},
     };
     for (dvui.events()) |*event| {
-        if (props.disabled or event.evt != .mouse or event.evt.mouse.action != .focus) continue;
+        if (props.disabled or Layer.decorative() or event.evt != .mouse or event.evt.mouse.action != .focus) continue;
         if (!dvui.eventMatchSimple(event, block)) continue;
         event.handle(@src(), block);
         dvui.focusWidget(control.wd.id, null, event.num);
@@ -179,9 +203,9 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetDa
     const choice = picked orelse return null;
     state.open = false;
     dvui.refresh(null, @src(), control.wd.id);
-    const id = props.options[choice.index].id;
-    if (std.mem.eql(u8, id, props.value.*)) return null;
-    props.value.* = id;
+    const option = props.options[choice.index];
+    if (option.disabled or std.mem.eql(u8, option.id, props.value.*)) return null;
+    props.value.* = option.id;
     return choice.source;
 }
 
@@ -357,7 +381,7 @@ fn drawList(
         current.* = if (top < current.*) top else @max(current.*, top + row_height - view);
     };
     state.follow = false;
-    const scroll = dvui.scrollArea(@src(), .{ .scroll_info = &state.scroll, .vertical_bar = .auto_overlay }, .{
+    const scroll = dvui.scrollArea(@src(), .{ .scroll_info = &state.scroll, .vertical_bar = .auto_overlay, .process_events_after = !Layer.decorative() }, .{
         .role = .none,
         .background = false,
         .rect = .{ .x = rim, .y = rim, .w = width - 2 * rim, .h = view },
@@ -367,7 +391,7 @@ fn drawList(
     var clicked: ?usize = null;
     for (props.options, 0..) |option, i| {
         var wd: dvui.WidgetData = .init(@src(), .{}, .{
-            .id_extra = i,
+            .id_extra = identity.extra(option.id),
             .name = "Option",
             .role = .list_box_option,
             .label = .{ .text = option.label },
@@ -432,9 +456,11 @@ const Search = struct {
     fn find(search: *Search, options: []const Option, from: ?usize, letters: []const u8) ?usize {
         if (!search.typing()) search.len = 0;
         if (search.len == 0 and std.mem.eql(u8, letters, " ")) return null;
-        const count = @min(letters.len, search.typed.len - search.len);
-        @memcpy(search.typed[search.len..][0..count], letters[0..count]);
-        search.len += count;
+        // Half a letter would match nothing.
+        if (letters.len <= search.typed.len - search.len) {
+            @memcpy(search.typed[search.len..][0..letters.len], letters);
+            search.len += letters.len;
+        }
         search.at = dvui.frameTimeNS();
         return lookup(options, from, search.typed[0..search.len]);
     }
@@ -443,14 +469,17 @@ const Search = struct {
 /// The option whose label starts with what was typed. One letter, however often, goes to the next
 /// option that starts with it.
 fn lookup(options: []const Option, from: ?usize, typed: []const u8) ?usize {
-    if (typed.len == 0 or options.len == 0) return null;
-    const same = std.mem.allEqual(u8, typed, typed[0]);
-    const prefix = if (same) typed[0..1] else typed;
+    var letters = (std.unicode.Utf8View.init(typed) catch return null).iterator();
+    const first = letters.nextCodepointSlice() orelse return null;
+    const same = while (letters.nextCodepointSlice()) |letter| {
+        if (!fold.startsWith(letter, first)) break false;
+    } else true;
+    const prefix = if (same) first else typed;
     const start = if (from) |index| index + @intFromBool(same) else 0;
     for (0..options.len) |i| {
         const index = (start + i) % options.len;
         const option = options[index];
-        if (!option.disabled and std.ascii.startsWithIgnoreCase(option.label, prefix)) return index;
+        if (!option.disabled and fold.startsWith(option.label, prefix)) return index;
     }
     return null;
 }
@@ -480,4 +509,10 @@ test "typing finds a label" {
     try std.testing.expectEqual(3, lookup(&sample, 1, "bu").?);
     try std.testing.expectEqual(1, lookup(&sample, 1, "be").?);
     try std.testing.expectEqual(null, lookup(&sample, 1, "alp"));
+
+    const cities = [_]Option{ .{ .id = "l", .label = "ŁÓDŹ" }, .{ .id = "o", .label = "Омск" }, .{ .id = "m", .label = "ŁEBA" } };
+    try std.testing.expectEqual(0, lookup(&cities, null, "łó").?);
+    try std.testing.expectEqual(2, lookup(&cities, 0, "ł").?);
+    try std.testing.expectEqual(0, lookup(&cities, 2, "łŁ").?);
+    try std.testing.expectEqual(1, lookup(&cities, 0, "ОМ").?);
 }

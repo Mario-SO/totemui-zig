@@ -4,7 +4,7 @@ const support = @import("support.zig");
 
 const dvui = totemui.dvui;
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 fn block(src: std.lang.SourceLocation, tag: []const u8, w: f32, h: f32, expand: dvui.Options.Expand) void {
     _ = dvui.spacer(src, .{ .tag = tag, .min_size_content = .{ .w = w, .h = h }, .expand = expand });

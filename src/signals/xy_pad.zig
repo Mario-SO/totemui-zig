@@ -4,21 +4,23 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
-const art = @import("../internal/art.zig");
+const art = @import("../kit/art.zig");
 const binding = @import("../readouts/binding.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const frames = @import("../internal/frame.zig");
+const gestures = @import("../internal/gesture.zig");
 const grid = @import("../readouts/grid.zig");
+const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const movement_trail = @import("../readouts/movement_trail.zig");
 const part = @import("../internal/part.zig");
 const position = @import("../internal/position.zig");
 const range = @import("../internal/range.zig");
-const Gesture = @import("../internal/gesture.zig").Gesture;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Travel = gestures.Travel;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 const AxisRange = types.AxisRange;
 const Point = types.Point;
@@ -69,6 +71,14 @@ pub const Props = struct {
 
     fn settle(props: Props, point: Point) Point {
         return .{ .x = settleOn(props.x_range, point.x), .y = settleOn(props.y_range, point.y) };
+    }
+
+    fn home(props: Props) ?Point {
+        return props.settle(props.default_value orelse return null);
+    }
+
+    fn axis(props: Props, name: Axis) AxisRange {
+        return if (name == .x) props.x_range else props.y_range;
     }
 
     fn at(props: Props, pixel: Point, side: u31) Point {
@@ -140,32 +150,25 @@ fn drawAxisLabel(src: std.lang.SourceLocation, shown: AxisLabel, name: []const u
     label.draw(src, titled, .{});
 }
 
-/// An edit, and what a drag remembers between frames: the plot's corner, which fine drags carry
-/// along with the pointer, and where the pointer was.
-const Edit = struct {
-    gesture: Gesture(Point) = .{},
-    origin: Point = .{ .x = 0, .y = 0 },
-    last: Point = .{ .x = 0, .y = 0 },
+/// The way of a drag on both axes.
+const Drag = struct {
+    x: Travel = .{},
+    y: Travel = .{},
 
-    fn grab(edit: *Edit, value: Point, pointer: controls.Pointer, place: position.Pixel) void {
-        edit.gesture.begin(value, .pointer);
-        edit.last = .{ .x = pointer.x, .y = pointer.y };
-        // With Shift held the handle stays where it is instead of jumping to the pointer.
-        edit.origin = if (pointer.fine) .{
-            .x = edit.last.x - @as(f64, @floatFromInt(place.x)),
-            .y = edit.last.y - @as(f64, @floatFromInt(place.y)),
-        } else .{ .x = 0, .y = 0 };
+    fn grab(pointer: controls.Pointer, place: position.Pixel) Drag {
+        return .{
+            .x = .grab(pointer.x, @floatFromInt(place.x), pointer.fine),
+            .y = .grab(pointer.y, @floatFromInt(place.y), pointer.fine),
+        };
     }
 
     /// Follow the pointer. Returns its place on the plot, slowed while Shift is held.
-    fn follow(edit: *Edit, pointer: controls.Pointer) Point {
-        const slip: f64 = if (pointer.fine) 1 - range.fine else 0;
-        edit.origin.x += (pointer.x - edit.last.x) * slip;
-        edit.origin.y += (pointer.y - edit.last.y) * slip;
-        edit.last = .{ .x = pointer.x, .y = pointer.y };
-        return .{ .x = pointer.x - edit.origin.x, .y = pointer.y - edit.origin.y };
+    fn follow(drag: *Drag, pointer: controls.Pointer) Point {
+        return .{ .x = drag.x.follow(pointer.x, pointer.fine), .y = drag.y.follow(pointer.y, pointer.fine) };
     }
 };
+
+const Gesture = gestures.Gesture(Point, Drag);
 
 const Axis = enum { x, y };
 
@@ -201,11 +204,11 @@ fn drawControl(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui
     defer up.deinit();
 
     const before = props.value.*;
-    const edit = dvui.dataGetPtrDefault(null, box.wd.id, "_edit", Edit, .{});
-    if (props.disabled) _ = edit.gesture.finish(props.value, true);
-    var commit = handle(&up, .y, props, edit, side);
-    commit = handle(&across, .x, props, edit, side) orelse commit;
-    const reading = props.read(edit.gesture.live() and !props.disabled);
+    const gesture = dvui.dataGetPtrDefault(null, box.wd.id, "_edit", Gesture, .{});
+    if (props.disabled) _ = gesture.finish(props.value, true);
+    var commit = handle(&up, .y, props, gesture, side);
+    commit = handle(&across, .x, props, gesture, side) orelse commit;
+    const reading = props.read(gesture.live() and !props.disabled);
     describe(&across, props.x_range, reading.value.x, .horizontal);
     describe(&up, props.y_range, reading.value.y, .vertical);
 
@@ -239,19 +242,19 @@ fn describe(control: *const controls.Control, axis: AxisRange, number: f64, orie
     });
 }
 
-fn handle(control: *controls.Control, axis: Axis, props: Props, edit: *Edit, side: u31) ?types.Commit(Point) {
+fn handle(control: *controls.Control, axis: Axis, props: Props, gesture: *Gesture, side: u31) ?types.Commit(Point) {
     const target = props.value;
-    const gesture = &edit.gesture;
     var commit: ?types.Commit(Point) = null;
     while (control.next()) |input| switch (input) {
         .press => |pointer| {
             commit = gesture.finish(target, false) orelse commit;
             const current = props.settle(target.*);
-            edit.grab(current, pointer, props.pixelOf(current, side));
-            target.* = props.at(edit.follow(pointer), side);
+            var drag: Drag = .grab(pointer, props.pixelOf(current, side));
+            target.* = props.at(drag.follow(pointer), side);
+            gesture.begin(current, .pointer, drag);
         },
-        .drag => |pointer| if (gesture.is(.pointer)) {
-            target.* = props.at(edit.follow(pointer), side);
+        .drag => |pointer| if (gesture.dragging()) |drag| {
+            target.* = props.at(drag.follow(pointer), side);
         },
         .release => if (gesture.is(.pointer)) {
             commit = gesture.finish(target, false) orelse commit;
@@ -259,7 +262,7 @@ fn handle(control: *controls.Control, axis: Axis, props: Props, edit: *Edit, sid
         .cancel => if (gesture.is(.pointer)) {
             _ = gesture.finish(target, true);
         },
-        .double_click => commit = restore(props, gesture, .pointer) orelse commit,
+        .double_click => commit = gesture.set(target, props.settle(target.*), props.home(), .pointer) orelse commit,
         .key => |key| switch (key.code) {
             .escape => if (gesture.edit != null) {
                 control.consume();
@@ -267,17 +270,17 @@ fn handle(control: *controls.Control, axis: Axis, props: Props, edit: *Edit, sid
             },
             .delete, .backspace => {
                 control.consume();
-                commit = restore(props, gesture, .keyboard) orelse commit;
+                commit = gesture.set(target, props.settle(target.*), props.home(), .keyboard) orelse commit;
             },
-            else => if (stride(props, axis, key)) |next| {
+            else => if (stride(props.axis(axis), key)) |move| {
                 control.consume();
                 if (gesture.is(.pointer)) continue;
                 const current = props.settle(target.*);
-                if (gesture.edit == null) gesture.begin(current, .keyboard);
-                target.* = with(props, current, axis, next);
+                if (gesture.edit == null) gesture.begin(current, .keyboard, .{});
+                target.* = moved(props, current, axis, move);
             },
         },
-        .key_up => |key| if (gesture.is(.keyboard) and stride(props, axis, key) != null) {
+        .key_up => |key| if (gesture.is(.keyboard) and stride(props.axis(axis), key) != null) {
             commit = gesture.finish(target, false) orelse commit;
         },
         // A press moves focus here from the other axis, and that is not the end of the drag.
@@ -286,24 +289,13 @@ fn handle(control: *controls.Control, axis: Axis, props: Props, edit: *Edit, sid
         },
         .text => |string| {
             const typed = std.fmt.parseFloat(f64, string) catch continue;
-            if (!std.math.isFinite(typed) or gesture.edit != null) continue;
+            if (!std.math.isFinite(typed)) continue;
             const current = props.settle(target.*);
-            gesture.begin(current, .text);
-            target.* = with(props, current, axis, typed);
-            commit = gesture.finish(target, false) orelse commit;
+            commit = gesture.set(target, current, with(props, current, axis, typed), .text) orelse commit;
         },
         .wheel, .wheel_end => {},
     };
     return commit;
-}
-
-/// Return to the default, as an edit of its own.
-fn restore(props: Props, gesture: *Gesture(Point), source: types.Source) ?types.Commit(Point) {
-    const default = props.default_value orelse return null;
-    if (gesture.edit != null) return null;
-    gesture.begin(props.settle(props.value.*), source);
-    props.value.* = props.settle(default);
-    return gesture.finish(props.value, false);
 }
 
 fn with(props: Props, point: Point, axis: Axis, number: f64) Point {
@@ -315,24 +307,16 @@ fn with(props: Props, point: Point, axis: Axis, number: f64) Point {
     return next;
 }
 
-/// Where a key takes one axis, before it settles on a step.
-fn stride(props: Props, axis: Axis, key: dvui.Event.Key) ?f64 {
-    if (key.mod.control() or key.mod.command() or key.mod.alt()) return null;
-    const travel, const current = switch (axis) {
-        .x => .{ props.x_range, settleOn(props.x_range, props.value.x) },
-        .y => .{ props.y_range, settleOn(props.y_range, props.value.y) },
-    };
-    // A page is a tenth of the travel, as on a native slider.
-    const page = @max(travel.step, (travel.max - travel.min) / 10);
-    return switch (key.code) {
-        .left, .down => current - travel.step,
-        .right, .up => current + travel.step,
-        .page_down => current - page,
-        .page_up => current + page,
-        .home => travel.min,
-        .end => travel.max,
-        else => null,
-    };
+fn moved(props: Props, point: Point, axis: Axis, move: keys.Move) Point {
+    const travel = props.axis(axis);
+    const from = if (axis == .x) point.x else point.y;
+    return with(props, point, axis, contract.check("xyPad", move.from(from, travel.min, travel.max, travel.step, .linear)));
+}
+
+/// A page is a tenth of the travel, as on a native slider: it rounds the place that it leads to, and
+/// not the number of steps.
+fn stride(travel: AxisRange, key: dvui.Event.Key) ?keys.Move {
+    return keys.slide(key, @max(1, (travel.max - travel.min) / travel.step / 10));
 }
 
 fn drawSurface(painter: *Painter, side: i32, lit: bool) void {
@@ -398,16 +382,21 @@ test "keys move one axis by steps, pages and ends" {
         .x_range = .{ .min = -16, .max = 16, .step = 0.5 },
         .y_range = .{ .min = -8, .max = 8, .step = 0.25 },
     };
-    const key = struct {
-        fn press(code: dvui.enums.Key) dvui.Event.Key {
-            return .{ .code = code, .action = .down, .mod = .none };
+    const after = struct {
+        fn press(props_: Props, axis: Axis, code: dvui.enums.Key) Point {
+            const key: dvui.Event.Key = .{ .code = code, .action = .down, .mod = .none };
+            return moved(props_, props_.value.*, axis, stride(props_.axis(axis), key).?);
         }
-    };
-    try std.testing.expectEqual(11.5, stride(props, .x, key.press(.left)).?);
-    try std.testing.expectEqual(5.25, stride(props, .y, key.press(.up)).?);
-    try std.testing.expectEqual(Point{ .x = 9, .y = 5 }, with(props, point, .x, stride(props, .x, key.press(.page_down)).?));
-    try std.testing.expectEqual(Point{ .x = 12, .y = 8 }, with(props, point, .y, stride(props, .y, key.press(.end)).?));
-    try std.testing.expectEqual(null, stride(props, .x, key.press(.a)));
+    }.press;
+    try std.testing.expectEqual(Point{ .x = 11.5, .y = 5 }, after(props, .x, .left));
+    try std.testing.expectEqual(Point{ .x = 12, .y = 5.25 }, after(props, .y, .up));
+    try std.testing.expectEqual(Point{ .x = 9, .y = 5 }, after(props, .x, .page_down));
+    try std.testing.expectEqual(Point{ .x = 12, .y = 8 }, after(props, .y, .end));
+    // Six steps and a half: a browser rounds the way back down, and the way there up.
+    var middle: Point = .{ .x = 30, .y = 0 };
+    const odd: Props = .{ .label = "MOVE", .value = &middle, .x_range = .{ .min = 0, .max = 65 }, .y_range = props.y_range };
+    try std.testing.expectEqual(37, after(odd, .x, .page_up).x);
+    try std.testing.expectEqual(24, after(odd, .x, .page_down).x);
 }
 
 test "a trail ends at the pad's own point" {

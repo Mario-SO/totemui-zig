@@ -5,13 +5,14 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const contract = @import("../internal/contract.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const identity = @import("../internal/identity.zig");
+const layout = @import("../kit/layout.zig");
 const marker = @import("marker.zig");
 const playhead = @import("playhead.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const timeline = @import("../internal/timeline.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Event = struct {
     time: f64,
@@ -89,7 +90,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
     const clip = dvui.clip(plot.wd.contentRectScale().r);
     defer dvui.clipSet(clip);
     for (props.tracks, 0..) |track, i| drawTrack(@src(), props, track, width, .{
-        .id_extra = i,
+        .id_extra = identity.extra(track.id),
         .rect = .{ .y = @floatFromInt(i * row_height), .w = @floatFromInt(width), .h = row_height },
     });
     if (props.tracks.len > 0) switch (props.om.playhead) {

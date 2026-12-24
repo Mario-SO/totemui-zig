@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const kit = @import("kit.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const Node = totemui.signals.tree.Node;
 const Run = totemui.readouts.chat_output.Run;
 
@@ -348,7 +348,7 @@ fn drawConversation(state: *State) void {
             const line = layout.row(@src(), .{ .gap = 8 }, .{ .expand = .horizontal });
             defer line.deinit();
             totemui.label(@src(), .{ .text = "YOU", .tone = .pink }, .{});
-            totemui.text.paragraph(@src(), turn.question(), .{ .color = totemui.theme.tone(.muted) }, .{});
+            totemui.kit.text.paragraph(@src(), turn.question(), .{ .color = totemui.theme.tone(.muted) }, .{});
         }
         var buffer: [reply_length]Run = undefined;
         totemui.chatOutput(@src(), .{

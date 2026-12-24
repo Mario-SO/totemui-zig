@@ -15,7 +15,7 @@ const position = @import("position.zig");
 const sample_editor = @import("sample_editor.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const State = struct {
     /// The recipes start from the seeds of the catalog, and then go their own way. Their motion

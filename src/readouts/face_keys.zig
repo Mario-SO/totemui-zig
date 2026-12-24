@@ -5,8 +5,8 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const fit = @import("../internal/fit.zig");
 const keycap = @import("../internal/keycap.zig");
-const layout = @import("../internal/layout.zig");
-const text = @import("../internal/text.zig");
+const layout = @import("../kit/layout.zig");
+const text = @import("../kit/text.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 
 pub const Layout = enum {

@@ -128,3 +128,16 @@ test "a disabled scrubber ignores the pointer, and drops the drag it was in" {
     try std.testing.expectEqual(24, Seek.time);
     try Seek.expectCommits(&.{});
 }
+
+test "disabling in the middle of a held key restores the time" {
+    var stage = try Seek.start();
+    defer Seek.finish(&stage);
+    try support.focus("seek", Seek.frame);
+    try support.hold(.right, .none);
+    _ = try support.step(Seek.frame);
+    try std.testing.expectEqual(25, Seek.time);
+    Seek.disabled = true;
+    for (0..2) |_| _ = try support.step(Seek.frame);
+    try std.testing.expectEqual(24, Seek.time);
+    try Seek.expectCommits(&.{});
+}

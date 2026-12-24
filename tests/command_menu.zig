@@ -148,3 +148,23 @@ test "a disabled menu does nothing" {
     try support.tap(.enter, Scene.frame);
     try std.testing.expectEqualStrings("", Scene.ran);
 }
+
+test "text, an arrow and Enter in one frame run the second match" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Scene.ran = "";
+    Scene.disabled = false;
+    try support.settle(Scene.frame);
+    try testing.writeText("pen");
+    try testing.pressKey(.down, .none);
+    try testing.pressKey(.enter, .none);
+    _ = try support.step(Scene.frame);
+    try std.testing.expectEqualStrings("open", Scene.ran);
+
+    // An arrow after the text counts without Enter too.
+    _ = try support.step(Scene.frame);
+    try testing.writeText("pen");
+    try testing.pressKey(.down, .none);
+    _ = try support.step(Scene.frame);
+    try std.testing.expectEqualStrings("open", Scene.active);
+}

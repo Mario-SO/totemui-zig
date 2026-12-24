@@ -55,5 +55,5 @@ pub fn draw(state: *State, shared: *Shared) void {
 }
 
 fn drawPreview(_: totemui.signals.option_row.Reading) void {
-    totemui.text.draw(@src(), "TRAIL", .{ .color = totemui.theme.tone(.paper) }, .{});
+    totemui.kit.text.draw(@src(), "TRAIL", .{ .color = totemui.theme.tone(.paper) }, .{});
 }

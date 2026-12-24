@@ -64,14 +64,20 @@ Every component is a function that draws one frame: the call site, its `Props`, 
 
 - **Signals** take input. They write to the pointer you give them and return what happened: `changed`
   while a value moves, `commit` once when an edit settles, with its source.
-- **Readouts** show a value and return nothing.
+- **Readouts** show a value. Most return nothing. `alert` and `table`, which people can act on, return
+  what happened, and `panel` and `dialog` return a container to draw into until its `deinit`.
 - **Optionally maximal.** `om` turns on the parts around a component. A part is `.off`, `.on`, a
   configured readout (`.{ .with = ... }`), or your own drawing (`.{ .custom = ... }`).
 - **Regions.** `above`, `leading`, `trailing` and `below` draw your content around a component and
   receive its live reading.
 - **Values that nothing else owns** can live with the widget: `totemui.local(@src(), f64, 70)`.
+- **Ids are borrowed.** A choice, such as the `value` of a `dropdown` or the `selected` of a `table`, is
+  the id of an item, and picking one points your value at the slice you passed in `options` or `rows`.
+  Ids must therefore outlive the frame: use literals or memory of your own, not the frame's arena.
 
-The namespaces hold the types: `totemui.signals.fader.Props`, `totemui.readouts.meter.Fill`.
+The namespaces hold the types: `totemui.signals.fader.Props`, `totemui.readouts.meter.Fill`. For
+components of your own, `totemui.kit` has the layout, painter, text and focusable control that these
+are made of.
 
 ## Commands
 

@@ -6,7 +6,7 @@
 const std = @import("std");
 const dvui = @import("dvui");
 const theme = @import("../theme.zig");
-const disabled_alpha = @import("control.zig").disabled_alpha;
+const disabled_alpha = @import("../kit/control.zig").disabled_alpha;
 
 pub fn tokens(disabled: bool) theme.Theme {
     var result = theme.current().*;

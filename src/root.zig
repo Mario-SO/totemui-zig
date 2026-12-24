@@ -5,7 +5,9 @@
 //!     _ = totemui.fader(@src(), .{ .label = "GAIN", .value = &gain }, .{});
 //!
 //! The arguments are the call site, the component's `Props` and the usual `dvui.Options` for
-//! placement, tags and accessibility. Readouts return nothing. Signals return what happened.
+//! placement, tags and accessibility. Signals return what happened, and so do the readouts
+//! that people can act on, `alert` and `table`. `panel` and `dialog` return a container that you close
+//! with `deinit`. The other readouts return nothing.
 //! The types of a component live in its namespace, such as `totemui.signals.fader.Props`.
 
 /// The DVUI that this library was built with. Use this one: a second copy in your build would
@@ -52,12 +54,8 @@ pub const ParallaxInput = depth.Input;
 pub const layer = depth.layer;
 pub const parallax = depth.parallax;
 
-// Building blocks for components of your own.
-pub const layout = @import("internal/layout.zig");
-pub const pixels = @import("internal/pixels.zig");
-pub const text = @import("internal/text.zig");
-pub const art = @import("internal/art.zig");
-pub const control = @import("internal/control.zig");
+/// Building blocks for components of your own.
+pub const kit = @import("kit.zig");
 
 // Signals. `toggle` is React's `Switch`: `switch` is a keyword.
 pub const button = signals.button.draw;
@@ -130,7 +128,9 @@ test {
     _ = @import("internal/anchor.zig");
     _ = @import("internal/contract.zig");
     _ = @import("internal/entry.zig");
+    _ = @import("internal/fold.zig");
     _ = @import("internal/gesture.zig");
+    _ = @import("internal/identity.zig");
     _ = @import("internal/keys.zig");
     _ = @import("internal/number.zig");
     _ = @import("internal/plot.zig");

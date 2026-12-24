@@ -5,15 +5,16 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const plot = @import("../internal/plot.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const Layer = @import("../parallax.zig").Layer;
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
+const plain = @import("../internal/keys.zig").plain;
 
 /// A MIDI number, where 60 is C4.
 pub const Note = u7;
@@ -356,7 +357,7 @@ fn handle(control: *controls.Control, session: *Session, note: Note) void {
         .press => session.hold(.keyboard, note, .keyboard, keyboard_velocity),
         .release, .cancel, .blur => session.silence(.keyboard),
         .key => |key| {
-            if (key.mod.control() or key.mod.command() or key.mod.alt()) continue;
+            if (!plain(key)) continue;
             if (plays(key)) {
                 control.consume();
                 if (key.action == .down) session.hold(.keyboard, note, .keyboard, keyboard_velocity);

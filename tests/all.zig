@@ -16,6 +16,7 @@ test {
     _ = @import("envelope.zig");
     _ = @import("fader.zig");
     _ = @import("fitting.zig");
+    _ = @import("frame.zig");
     _ = @import("gallery.zig");
     _ = @import("gallery_index.zig");
     _ = @import("home.zig");

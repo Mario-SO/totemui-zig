@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const data = @import("data.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 pub const Props = struct {
     treatment: totemui.readouts.value.Treatment = .inverse,

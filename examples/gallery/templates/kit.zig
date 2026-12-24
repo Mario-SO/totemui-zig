@@ -4,7 +4,7 @@ const std = @import("std");
 const totemui = @import("totemui");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const SourceLocation = std.lang.SourceLocation;
 
 /// From this width on, a template has columns side by side.
@@ -101,7 +101,7 @@ pub fn reader(src: SourceLocation, scroll: *dvui.ScrollInfo, opts: dvui.Options)
     const frame = layout.column(src, .{}, defaults.override(opts));
     const wd = &frame.wd;
     dvui.tabIndexSet(wd.id, null, wd.borderRectScale().r);
-    totemui.control.Keys.set(wd.id, .{ .travel = true });
+    totemui.kit.control.Keys.set(wd.id, .{ .travel = true });
     return .{ .frame = frame, .scroll = scroll, .area = dvui.scrollArea(@src(), .{
         .scroll_info = scroll,
         .vertical_bar = .auto_overlay,
@@ -143,7 +143,7 @@ pub const Reader = struct {
         }
         if (wd.id == dvui.focusedWidgetId() and !quiet.*) {
             const size = wd.borderRect().size();
-            var painter: totemui.pixels.Painter = .init(wd.borderRectScale());
+            var painter: totemui.kit.pixels.Painter = .init(wd.borderRectScale());
             painter.border(-3, -3, size.w + 6, size.h + 6, 1, totemui.theme.tone(.blue));
             painter.finish();
         }

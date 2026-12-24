@@ -27,13 +27,18 @@ pub const Init = struct {
     justify: Justify = .start,
     /// Break lines when children run out of room. A wrapping row reports no width of its own, so
     /// give it one: `expand = .horizontal`, a `min_size_content`, or `hug`.
+    /// After 64 lines the rest stays on the last one: put lists of that length in a column.
     wrap: bool = false,
     /// With `wrap`, ask for the width that everything needs on one line, up to the width of the parent.
     /// This is `fit-content` in CSS, for a group inside another wrapping row.
     hug: bool = false,
+    /// The id to use instead of one from the call site and the parent, for a container that keeps its
+    /// children's state while its parent changes.
+    id: ?dvui.Id = null,
 };
 
 const Line = struct { main: f32 = 0, cross: f32 = 0, children: u16 = 0, growers: u16 = 0 };
+/// Lines are counted in the widget itself, so that a row allocates nothing.
 const max_lines = 64;
 
 pub fn row(src: std.lang.SourceLocation, options: Init, opts: Options) *Flex {
@@ -71,7 +76,7 @@ pub const Flex = struct {
 
     pub fn init(self: *Flex, src: std.lang.SourceLocation, options: Init, opts: Options) void {
         const defaults: Options = .{ .name = "Flex" };
-        self.* = .{ .wd = .init(src, .{}, defaults.override(opts)), .options = options, .before = &.{} };
+        self.* = .{ .wd = .init(src, .{ .id_override = options.id }, defaults.override(opts)), .options = options, .before = &.{} };
         self.before = dvui.dataGetSlice(null, self.wd.id, "_lines", []const Line) orelse &.{};
         self.wd.register();
         self.wd.borderAndBackground(.{ .fade = 0 });

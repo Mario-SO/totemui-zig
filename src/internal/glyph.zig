@@ -1,8 +1,8 @@
 //! One-color pixel art as a widget: the art supplies the shape and the caller a color.
 const std = @import("std");
 const dvui = @import("dvui");
-const Art = @import("art.zig").Art;
-const Painter = @import("pixels.zig").Painter;
+const Art = @import("../kit/art.zig").Art;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub fn draw(src: std.lang.SourceLocation, picture: Art, color: dvui.Color, opts: dvui.Options) void {
     var wd = place(src, .{ .w = picture.width, .h = picture.height }, opts);

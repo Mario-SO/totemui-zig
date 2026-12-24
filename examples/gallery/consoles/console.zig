@@ -3,13 +3,13 @@ const std = @import("std");
 const totemui = @import("totemui");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const theme = totemui.theme;
 
 /// From this width on the panels of a deck form a grid. Below it they stack.
 pub const wide = 1200;
 
-const heading: totemui.text.Face = .{ .size = 13.1 };
+const heading: totemui.kit.text.Face = .{ .size = 13.1 };
 
 pub const Props = struct {
     number: []const u8,
@@ -42,13 +42,13 @@ pub const Console = struct {
         {
             const name = layout.row(@src(), .{ .gap = heading.width(" ") }, .{ .expand = .horizontal, .gravity_y = 0.5 });
             defer name.deinit();
-            totemui.text.draw(@src(), props.number, .{
+            totemui.kit.text.draw(@src(), props.number, .{
                 .face = heading,
                 .line = 16,
                 .color = theme.current().ink,
                 .background = theme.tone(.paper),
             }, .{ .padding = .{ .x = 2, .w = 2 } });
-            totemui.text.draw(@src(), props.title, .{ .face = heading, .line = 16, .color = theme.tone(.paper) }, .{ .role = .heading });
+            totemui.kit.text.draw(@src(), props.title, .{ .face = heading, .line = 16, .color = theme.tone(.paper) }, .{ .role = .heading });
         }
         totemui.header(@src(), .{ .title = props.instrument, .om = .{
             .keys = .{ .with = .{ .keys = props.keys } },

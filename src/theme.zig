@@ -90,6 +90,7 @@ pub fn dvuiTheme(theme: Theme) dvui.Theme {
     return result;
 }
 
+/// `Color.fromHex` gives the same, but parsing nine strings exceeds the default comptime quota.
 fn rgb(comptime hex: u24) Color {
     return .{ .r = hex >> 16, .g = hex >> 8 & 0xff, .b = hex & 0xff };
 }

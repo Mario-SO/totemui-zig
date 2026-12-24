@@ -4,16 +4,18 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
-const art = @import("../internal/art.zig");
+const art = @import("../kit/art.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const dim = @import("../internal/dim.zig");
 const frames = @import("../internal/frame.zig");
+const identity = @import("../internal/identity.zig");
+const keys = @import("../internal/keys.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const plot = @import("../internal/plot.zig");
 const range = @import("../internal/range.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Track = struct {
     id: []const u8,
@@ -102,7 +104,13 @@ const State = struct {
     home: Cell = .{},
 
     /// Every cell of a stroke gets the same state.
-    const Stroke = struct { on: bool, last: Cell };
+    const Stroke = struct {
+        on: bool,
+        last: Cell,
+        /// The shape of the pattern that it began on.
+        rows: usize,
+        columns: usize,
+    };
 };
 
 const lamp_padding = 3;
@@ -127,9 +135,9 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
     if (props.om.labels) {
         const names = layout.column(@src(), .{}, .{});
         defer names.deinit();
-        for (props.tracks, 0..) |track, i| {
+        for (props.tracks) |track| {
             const line = layout.row(@src(), .{ .cross = .center }, .{
-                .id_extra = i,
+                .id_extra = identity.extra(track.id),
                 .min_size_content = .{ .h = @floatFromInt(side) },
             });
             defer line.deinit();
@@ -155,6 +163,10 @@ fn drawCells(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui.O
     defer surface.deinit();
     const state = dvui.dataGetPtrDefault(null, surface.wd.id, "_grid", State, .{});
     var result: Result = .{ .reading = undefined };
+    // A pattern of another shape is another pattern, so there is nothing to restore in it.
+    if (state.stroke) |edit| if (edit.rows != rows or edit.columns != columns) {
+        state.stroke = null;
+    };
     // DVUI forgets what a frame does not ask for.
     if (state.stroke != null) _ = initial(surface.wd.id, props.value);
 
@@ -163,7 +175,7 @@ fn drawCells(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui.O
             const at: Cell = .at(pointer, side, rows, columns);
             remember(surface.wd.id, props.value);
             state.home = at;
-            state.stroke = .{ .on = !props.value[at.row][at.column], .last = at };
+            state.stroke = .{ .on = !props.value[at.row][at.column], .last = at, .rows = rows, .columns = columns };
             if (stroke(props.value, at, at, state.stroke.?.on)) result.changed = true;
         },
         .drag => |pointer| if (state.stroke) |*edit| {
@@ -198,7 +210,7 @@ fn drawCells(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui.O
             .disabled = props.disabled,
             .keys = .{ .activate = true, .travel = true },
         }, .{
-            .id_extra = i,
+            .id_extra = identity.within(track.id, column),
             .label = .{ .text = word },
             .tab_index = plot.tabIndex(stop, opts),
             .rect = .{
@@ -210,6 +222,8 @@ fn drawCells(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui.O
         });
         defer control.deinit();
         if (stop) plot.handOver(&surface, &control);
+        // The focus goes along when the tracks change order, and Tab returns to it there.
+        if (control.focused()) state.home = at;
         var toggled = false;
         while (control.next()) |input| switch (input) {
             // Assistive technology clicks a cell. The pointer's own press goes to the plot.
@@ -250,7 +264,7 @@ fn drawCells(src: std.lang.SourceLocation, props: Props, side: u31, opts: dvui.O
 
 /// Where an arrow, Home or End leads from a cell. It stops at the edges.
 fn travel(key: dvui.Event.Key, from: Cell, rows: usize, columns: usize) ?Cell {
-    if (key.mod.control() or key.mod.command() or key.mod.alt()) return null;
+    if (!keys.plain(key)) return null;
     var next = from;
     switch (key.code) {
         .left => next.column -|= 1,

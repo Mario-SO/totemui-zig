@@ -3,7 +3,7 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const art = @import("../internal/art.zig");
+const art = @import("../kit/art.zig");
 const glyph = @import("../internal/glyph.zig");
 const Frame = @import("../internal/frame.zig").Frame;
 

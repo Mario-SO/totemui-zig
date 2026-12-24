@@ -4,7 +4,7 @@ const totemui = @import("totemui");
 const chrome = @import("../chrome.zig");
 const Shared = @import("../shared.zig").Shared;
 
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 
 const Details = struct {
     label: bool = true,

@@ -8,7 +8,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const dvui = @import("dvui");
-const Keys = @import("internal/control.zig").Keys;
+const Keys = @import("kit/control.zig").Keys;
 
 const Key = dvui.enums.Key;
 const Mod = dvui.enums.Mod;

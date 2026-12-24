@@ -3,7 +3,7 @@ const totemui = @import("totemui");
 const support = @import("support.zig");
 
 const dvui = totemui.dvui;
-const layout = totemui.layout;
+const layout = totemui.kit.layout;
 const Entry = totemui.readouts.log.Entry;
 
 const Scene = struct {

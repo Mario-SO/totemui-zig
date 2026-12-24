@@ -5,16 +5,17 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const binding = @import("../readouts/binding.zig");
 const access = @import("../internal/access.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const frames = @import("../internal/frame.zig");
+const identity = @import("../internal/identity.zig");
 const label = @import("../readouts/label.zig");
-const layout = @import("../internal/layout.zig");
+const layout = @import("../kit/layout.zig");
 const part = @import("../internal/part.zig");
 const roving = @import("../internal/roving.zig");
 const sparkline = @import("../readouts/sparkline.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const value = @import("../readouts/value.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Option = struct {
     id: []const u8,
@@ -59,7 +60,8 @@ pub const Arrangement = union(enum) {
 
 pub const Props = struct {
     label: []const u8,
-    /// The id of the selected option. The selector writes ids from `options` here.
+    /// The id of the selected option. The selector writes ids from `options` here: the slices
+    /// themselves, which must outlive the frame.
     value: *[]const u8,
     options: []const Option,
     arrangement: Arrangement = .row,
@@ -172,11 +174,12 @@ fn drawOptions(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) ?
         }
         const width = if (props.arrangement == .columns) columnWidth(props, i % columns, columns) else faceSize(props, option).w;
         const extra: dvui.Options = .{
-            .id_extra = i,
             .tab_index = if (i == entry) opts.tab_index else 0,
             .label = .{ .text = option.label },
         };
-        if (drawOption(@src(), props, i, width, hovered, &ids[i], extra)) |pick| picked = pick;
+        // Not from its line, which it can leave when the options change.
+        const place = box.wd.id.extendId(@src(), identity.extra(option.id));
+        if (drawOption(@src(), props, i, width, hovered, place, &ids[i], extra)) |pick| picked = pick;
     }
     if (line) |done| done.deinit();
 
@@ -197,6 +200,7 @@ fn drawOption(
     index: usize,
     width: f32,
     group_hovered: bool,
+    place: dvui.Id,
     id: *dvui.Id,
     opts: dvui.Options,
 ) ?Pick {
@@ -204,15 +208,13 @@ fn drawOption(
     const disabled = props.disabled or option.disabled;
     const checked = std.mem.eql(u8, option.id, props.value.*);
     const size = faceSize(props, option);
-    const cell = layout.row(src, .{ .justify = .center, .cross = .center }, .{
-        .id_extra = opts.id_extra,
+    const cell = layout.row(src, .{ .justify = .center, .cross = .center, .id = place }, .{
         .padding = if (props.face == null) null else .all(rim + face_padding),
         .min_size_content = if (props.face == null) .{ .w = width + 2 * rim, .h = size.h + 2 * rim } else null,
     });
     defer cell.deinit();
 
     var button = opts;
-    button.id_extra = null;
     button.role = .radio_button;
     // The control covers the padding too.
     const inset: f32 = if (props.face == null) 0 else rim + face_padding;

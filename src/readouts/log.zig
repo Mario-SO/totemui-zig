@@ -5,16 +5,18 @@ const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
 const contract = @import("../internal/contract.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
 const fit = @import("../internal/fit.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
+const keys = @import("../internal/keys.zig");
+const layout = @import("../kit/layout.zig");
 const levels = @import("../internal/levels.zig");
 const range = @import("../internal/range.zig");
-const text = @import("../internal/text.zig");
+const text = @import("../kit/text.zig");
 const timeline = @import("../internal/timeline.zig");
 const wrap = @import("../internal/wrap.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Layer = @import("../parallax.zig").Layer;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const LogLevel = levels.LogLevel;
 
@@ -43,7 +45,8 @@ pub const Om = struct {
 
 pub const Props = struct {
     label: []const u8,
-    /// Oldest first.
+    /// Oldest first. Every entry is laid out on every frame, also those out of view, so pass the last
+    /// few hundred rather than all there ever were.
     entries: []const Entry,
     /// Visible lines. Older ones scroll.
     lines: f64 = 6,
@@ -89,8 +92,8 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
     const state = dvui.dataGetPtrDefault(null, box.wd.id, "_log", State, .{});
     const scroll = &state.scroll;
     // Measure before drawing, so that a new entry is in view on the frame that brings it.
-    const whole = measure(props, width);
-    const rows = if (whole.height > height) measure(props, width - bar_width) else whole;
+    // The full width gives up at the first entry below the viewport: then there is a scroll bar.
+    const rows = measure(props, width, height) orelse measure(props, width - bar_width, std.math.inf(f32)).?;
     scroll.virtual_size.h = rows.height;
     scroll.viewport.h = height;
     if (state.following) scroll.scrollToOffset(.vertical, std.math.floatMax(f32));
@@ -98,7 +101,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
 
     {
         var area: dvui.ScrollAreaWidget = undefined;
-        area.init(@src(), .{ .scroll_info = scroll, .vertical_bar = .hide }, .{
+        area.init(@src(), .{ .scroll_info = scroll, .vertical_bar = .hide, .process_events_after = !Layer.decorative() }, .{
             .expand = .both,
             .background = false,
             .role = .none,
@@ -128,7 +131,8 @@ const Row = struct {
 };
 const Rows = struct { entries: []const Row, height: f32 };
 
-fn measure(props: Props, width: f32) Rows {
+/// Break every entry into lines. Null once they are higher than `limit`.
+fn measure(props: Props, width: f32, limit: f32) ?Rows {
     const arena = dvui.currentWindow().arena();
     const rows = arena.alloc(Row, props.entries.len) catch return .{ .entries = &.{}, .height = 0 };
     var height: f32 = 0;
@@ -148,6 +152,7 @@ fn measure(props: Props, width: f32) Rows {
         row.lines = wrap.linesOf(arena, entry.text, text.body, width - row.x) catch &.{};
         row.height = line_height * @as(f32, @floatFromInt(@max(1, row.lines.len)));
         height += row.height;
+        if (height > limit) return null;
     }
     return .{ .entries = rows, .height = height };
 }
@@ -194,14 +199,14 @@ fn handle(box: *layout.Flex, state: *State) void {
     for (dvui.events()) |*event| {
         if (!dvui.eventMatchSimple(event, wd)) continue;
         switch (event.evt) {
-            .mouse => |mouse| if (mouse.action == .focus) {
+            .mouse => |mouse| if (mouse.action == .focus and !Layer.decorative()) {
                 event.handle(@src(), wd);
                 state.quiet = true;
                 dvui.focusWidget(wd.id, null, event.num);
             },
             .key => |key| {
                 state.quiet = false;
-                if (key.action == .up or key.mod.control() or key.mod.command() or key.mod.alt()) continue;
+                if (key.action == .up or !keys.plain(key)) continue;
                 if (scroll.scrollMax(.vertical) <= 0) continue;
                 switch (key.code) {
                     .up => scroll.scrollByOffset(.vertical, -stride),
@@ -227,6 +232,7 @@ fn handle(box: *layout.Flex, state: *State) void {
 
 /// Scrolling stops at the ends instead of moving the page.
 fn contain(box: *layout.Flex) void {
+    if (Layer.decorative()) return;
     for (dvui.events()) |*event| {
         if (event.evt != .mouse or event.evt.mouse.action != .wheel_y) continue;
         if (dvui.eventMatchSimple(event, &box.wd)) event.handle(@src(), &box.wd);

@@ -7,7 +7,7 @@ const contract = @import("../internal/contract.zig");
 const frames = @import("../internal/frame.zig");
 const range = @import("../internal/range.zig");
 const timeline = @import("../internal/timeline.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Reading = struct {
     duration: f64,

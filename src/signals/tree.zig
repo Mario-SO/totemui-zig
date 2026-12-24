@@ -4,11 +4,14 @@ const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
 const access = @import("../internal/access.zig");
-const controls = @import("../internal/control.zig");
+const controls = @import("../kit/control.zig");
+const fold = @import("../internal/fold.zig");
 const frames = @import("../internal/frame.zig");
-const layout = @import("../internal/layout.zig");
-const text = @import("../internal/text.zig");
-const Painter = @import("../internal/pixels.zig").Painter;
+const identity = @import("../internal/identity.zig");
+const keys = @import("../internal/keys.zig");
+const layout = @import("../kit/layout.zig");
+const text = @import("../kit/text.zig");
+const Painter = @import("../kit/pixels.zig").Painter;
 
 pub const Node = struct {
     id: []const u8,
@@ -44,7 +47,8 @@ pub const Expanded = union(enum) {
 pub const Props = struct {
     label: []const u8,
     nodes: []const Node,
-    /// The id of the selected row. The tree writes ids from `nodes` here.
+    /// The id of the selected row. The tree writes ids from `nodes` here: the slices themselves,
+    /// which must outlive the frame.
     selected: *?[]const u8,
     expanded: Expanded = .{ .initially = &.{} },
     /// Null fills the width that the parent gives.
@@ -112,6 +116,8 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resu
     return .{ .changed = !same(before, props.selected.*), .toggled = toggled, .reading = reading };
 }
 
+const hash = identity.hash;
+
 const Row = struct {
     node: *const Node,
     depth: usize,
@@ -145,12 +151,6 @@ fn collect(
         });
         if (shows) try collect(arena, rows, node.children.?, open, depth + 1, index);
     }
-}
-
-// The open branches are kept as hashes, because an app may build its ids anew on every frame.
-
-fn hash(id: []const u8) u64 {
-    return std.hash.Wyhash.hash(0, id);
 }
 
 fn hashes(arena: std.mem.Allocator, ids: []const []const u8) []const u64 {
@@ -212,7 +212,7 @@ fn drawRows(src: std.lang.SourceLocation, props: Props, rows: []const Row, size:
             // Letters search, so they are not shortcuts here.
             .keys = .{ .text = true },
         }, .{
-            .id_extra = @truncate(hash(row.node.id)),
+            .id_extra = identity.extra(row.node.id),
             .role = .tree_item,
             .label = .{ .text = row.node.label },
             .tab_index = if (index == stop) opts.tab_index else 0,
@@ -285,7 +285,7 @@ const Action = union(enum) { none, focus: ?usize, toggle: Toggle, choose };
 
 /// What a key does on a row.
 fn press(rows: []const Row, index: usize, key: dvui.Event.Key) Action {
-    if (key.mod.alt() or key.mod.control() or key.mod.command()) return .none;
+    if (!keys.plain(key)) return .none;
     const row = rows[index];
     const branch = row.node.children != null;
     return switch (key.code) {
@@ -318,7 +318,7 @@ fn search(rows: []const Row, index: usize, typed: []const u8) ?usize {
     if (length > typed.len) return null;
     for (1..rows.len + 1) |step| {
         const next = (index + step) % rows.len;
-        if (std.ascii.startsWithIgnoreCase(rows[next].node.label, typed[0..length])) return next;
+        if (fold.startsWith(rows[next].node.label, typed[0..length])) return next;
     }
     return null;
 }

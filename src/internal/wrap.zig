@@ -2,7 +2,7 @@
 //! word only when it is longer than a line. `text.LineIterator` is simpler and leaves long words be.
 const std = @import("std");
 const dvui = @import("dvui");
-const text = @import("text.zig");
+const text = @import("../kit/text.zig");
 const Face = text.Face;
 
 pub const Wrapped = struct { cells: []const Cell, lines: []const Line };
