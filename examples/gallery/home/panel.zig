@@ -12,7 +12,7 @@ const Tone = totemui.Tone;
 
 /// The length of the pattern, in seconds and in steps.
 pub const steps = 32;
-const Steps = std.StaticBitSet(steps);
+const Steps = std.bit_set.Static(steps);
 
 pub const Trigger = struct {
     key: []const u8,

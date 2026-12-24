@@ -58,7 +58,7 @@ pub fn draw(state: *State, shared: *Shared) void {
     {
         const options = chrome.wrapping(@src(), 0);
         defer options.deinit();
-        inline for (comptime std.meta.fieldNames(Details), 0..) |name, i| {
+        inline for (comptime @typeInfo(Details).@"struct".field_names, 0..) |name, i| {
             _ = totemui.optionRow(@src(), .{
                 .name = comptime chrome.capitals(name),
                 .selected = &@field(state.details, name),

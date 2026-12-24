@@ -12,7 +12,7 @@ pub fn tokens(disabled: bool) theme.Theme {
     var result = theme.current().*;
     if (!disabled) return result;
     const ink = result.ink;
-    inline for (comptime std.meta.fieldNames(theme.Theme)) |name| {
+    inline for (comptime @typeInfo(theme.Theme).@"struct".field_names) |name| {
         const token = &@field(result, name);
         if (@TypeOf(token.*) == dvui.Color) token.* = ink.lerp(token.*, disabled_alpha);
     }

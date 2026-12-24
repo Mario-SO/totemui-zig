@@ -75,6 +75,8 @@ one file per composition.
   moves the focus to another item when the list changes.
 - `switch` on enums without `else`, so that a new tag is a compile error.
 - Allocate only from the frame's arena, `dvui.currentWindow().arena()`.
-- Zig 0.17 idioms: `@splat`, not `**`; `@backingInt`; unmanaged containers; `arena.print`.
+- Zig 0.17 idioms: `@splat`, not `**`; `@backingInt`; unmanaged containers; `arena.print`;
+  `@typeInfo(T).@"struct".field_names`, not `std.meta.fieldNames`. The [release notes](https://ziglang.org/download/0.17.0/release-notes.html)
+  list what else is deprecated; 0.17.1 has the same ones.
 - Do not use an API that the standard library or DVUI has deprecated. Read the pinned DVUI in
   `zig-pkg/`; its documentation online describes another version.

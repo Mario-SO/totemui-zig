@@ -135,7 +135,7 @@ pub fn reset(comptime entry: Entry, states: *States, shared: *Shared) void {
 pub fn maximize(comptime entry: Entry, states: *States) void {
     const state = &@field(states, entry.id);
     if (!@hasField(entry.Specimen.State, "om")) return;
-    inline for (comptime std.meta.fieldNames(@TypeOf(state.om.show))) |name| @field(state.om.show, name) = true;
+    inline for (comptime @typeInfo(@TypeOf(state.om.show)).@"struct".field_names) |name| @field(state.om.show, name) = true;
 }
 
 test "every component and helper has a specimen" {

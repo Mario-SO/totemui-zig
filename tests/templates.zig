@@ -11,7 +11,7 @@ const expectEqual = std.testing.expectEqual;
 const expectEqualStrings = std.testing.expectEqualStrings;
 const Template = gallery.Template;
 /// What `Mod` stands for in a shortcut.
-const chord: dvui.enums.Mod = if (@import("builtin").os.tag.isDarwin()) .lcommand else .lcontrol;
+const chord: dvui.enums.Mod = if (@import("builtin").target.os.tag.isDarwin()) .lcommand else .lcontrol;
 
 const Scene = struct {
     var app: gallery.App = .{};

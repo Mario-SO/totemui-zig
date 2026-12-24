@@ -75,7 +75,7 @@ pub fn optional(src: std.lang.SourceLocation, parts: anytype) void {
     if (result.clicked != null) parts.open = !parts.open;
     if (!parts.open) return;
 
-    const names = comptime std.meta.fieldNames(@TypeOf(parts.show));
+    const names = comptime @typeInfo(@TypeOf(parts.show)).@"struct".field_names;
     const gap = 8;
     const width = stack.wd.contentRect().w;
     const fit: usize = @intFromFloat(@max(1, @floor((width + gap) / (160 + gap))));

@@ -65,7 +65,7 @@ pub fn build(b: *std.Build) void {
 const Base = struct {
     b: *std.Build,
     target: std.Build.ResolvedTarget,
-    optimize: std.lang.OptimizeMode,
+    optimize: std.lang.Optimize,
 
     fn options(base: Base, root: []const u8) std.Build.Module.CreateOptions {
         return .{
