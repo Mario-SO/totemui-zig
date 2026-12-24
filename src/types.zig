@@ -23,6 +23,8 @@ pub const Curve = enum { linear, log };
 
 pub const Interval = struct { start: f64, end: f64 };
 pub const Point = struct { x: f64, y: f64 };
+/// A place on Earth in degrees, with north and east positive.
+pub const LatLon = struct { lat: f64, lon: f64 };
 pub const AxisRange = struct { min: f64, max: f64, step: f64 = 1 };
 
 /// What made a settled edit.

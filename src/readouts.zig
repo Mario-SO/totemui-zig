@@ -17,6 +17,7 @@ pub const dialog = @import("readouts/dialog.zig");
 pub const event_lanes = @import("readouts/event_lanes.zig");
 pub const face_keys = @import("readouts/face_keys.zig");
 pub const frequency_tag = @import("readouts/frequency_tag.zig");
+pub const globe = @import("readouts/globe.zig");
 pub const grid = @import("readouts/grid.zig");
 pub const header = @import("readouts/header.zig");
 pub const heatmap = @import("readouts/heatmap.zig");

@@ -19,6 +19,7 @@ test {
     _ = @import("frame.zig");
     _ = @import("gallery.zig");
     _ = @import("gallery_index.zig");
+    _ = @import("globe.zig");
     _ = @import("home.zig");
     _ = @import("layout.zig");
     _ = @import("log.zig");

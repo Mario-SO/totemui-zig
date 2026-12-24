@@ -58,6 +58,10 @@ geometry and behavior.
 - Clicking the text of a switch's label does not flip the switch.
 - A decorative `layer` mutes TOTEMui's controls. DVUI's own widgets on it still react.
 - `Scope` takes `.selection`, a pointer, for `selected` and `onSelectedChange`, and a `.clock` to share.
+- `Globe` takes pointers in the same way: `.selection`, `.region_selection` and `.center`. Without the second
+  it keeps the region that people pick, and without the last the place that it is turned to, which is also in
+  its reading. The `regions` to pick from are `.countries`, because `.regions` is the space around a component.
+  Its cursor is a hand for a drag too, for want of the one that grabs.
 - The `lines` of a `Callout` are a struct: `.{ .first = "NOW", .second = "0" }`.
 - An `XYPad` is two sliders, as in React. Its `tag`, `data_out` and `tab_index` belong to the horizontal one.
 - Circles of plots and dials are one device pixel wide and not antialiased. Markers sit on whole pixels.

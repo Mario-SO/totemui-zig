@@ -71,6 +71,7 @@ pub const entries = [_]Entry{
     .{ .id = "wheel", .name = "IdeaWheel", .code = "WHEEL", .stream = .readout, .linked = .wheel, .Specimen = @import("specimens/idea_wheel.zig") },
     .{ .id = "face", .name = "FaceKeys", .code = "FACE", .stream = .readout, .span = .two, .Specimen = @import("specimens/face_keys.zig") },
     .{ .id = "scope", .name = "Scope", .code = "SCOPE", .stream = .readout, .Specimen = @import("specimens/scope.zig") },
+    .{ .id = "globe", .name = "Globe", .code = "GLOBE", .stream = .readout, .span = .two, .Specimen = @import("specimens/globe.zig") },
     .{ .id = "dtag", .name = "DataTag", .code = "DTAG", .stream = .readout, .Specimen = @import("specimens/data_tag.zig") },
     .{ .id = "blip", .name = "Blip", .code = "BLIP", .stream = .readout, .Specimen = @import("specimens/blip.zig") },
     .{ .id = "ctrl", .name = "Controls", .code = "CTRL", .stream = .readout, .span = .full, .Specimen = @import("specimens/controls.zig") },
@@ -131,16 +132,21 @@ pub fn reset(comptime entry: Entry, states: *States, shared: *Shared) void {
     if (entry.linked) |group| shared.reset(group);
 }
 
-/// Turn on every optional part of a specimen that has a list of them.
+/// Turn on every optional part of a specimen that has a list of them, or several.
 pub fn maximize(comptime entry: Entry, states: *States) void {
+    const State = entry.Specimen.State;
     const state = &@field(states, entry.id);
-    if (!@hasField(entry.Specimen.State, "om")) return;
-    inline for (comptime @typeInfo(@TypeOf(state.om.show)).@"struct".field_names) |name| @field(state.om.show, name) = true;
+    const info = @typeInfo(State).@"struct";
+    inline for (info.field_names, info.field_types) |field, Field| {
+        if (@typeInfo(Field) != .@"struct" or !@hasField(Field, "show")) continue;
+        const show = &@field(state, field).show;
+        inline for (comptime @typeInfo(@TypeOf(show.*)).@"struct".field_names) |name| @field(show, name) = true;
+    }
 }
 
 test "every component and helper has a specimen" {
     try std.testing.expectEqual(21, comptime count(.signal));
-    try std.testing.expectEqual(39, comptime count(.readout));
+    try std.testing.expectEqual(40, comptime count(.readout));
     try std.testing.expectEqual(3, comptime count(.helper));
     try std.testing.expectEqual(0, find("btn").?);
     try std.testing.expectEqual(null, find("nothing"));
