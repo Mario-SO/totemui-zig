@@ -26,8 +26,11 @@ pub const Init = struct {
     cross: Align = .start,
     justify: Justify = .start,
     /// Break lines when children run out of room. A wrapping row reports no width of its own, so
-    /// give it one: `expand = .horizontal`, or a `min_size_content`.
+    /// give it one: `expand = .horizontal`, a `min_size_content`, or `hug`.
     wrap: bool = false,
+    /// With `wrap`, ask for the width that everything needs on one line, up to the width of the parent.
+    /// This is `fit-content` in CSS, for a group inside another wrapping row.
+    hug: bool = false,
 };
 
 const Line = struct { main: f32 = 0, cross: f32 = 0, children: u16 = 0, growers: u16 = 0 };
@@ -176,8 +179,8 @@ pub const Flex = struct {
             main = @max(main, line.main);
             cross += line.cross + if (i > 0) self.options.line_gap else 0;
         }
-        // A wrapping row fits in any width: it asks for its height only.
-        if (self.options.wrap) main = 0;
+        // A wrapping row fits in any width: it asks for its height only, unless it hugs its content.
+        if (self.options.wrap) main = if (self.options.hug) @min(self.unwrapped(lines), self.available()) else 0;
         const content: Size = if (self.options.dir == .horizontal)
             .{ .w = main, .h = cross }
         else
@@ -201,6 +204,23 @@ pub const Flex = struct {
         self.along = 0;
         self.child_gap = 0;
         self.line += 1;
+    }
+
+    /// The length of all children on a single line.
+    fn unwrapped(self: *const Flex, lines: []const Line) f32 {
+        var total: f32 = 0;
+        var filled: usize = 0;
+        for (lines) |line| {
+            total += line.main;
+            filled += @intFromBool(line.children > 0);
+        }
+        return total + self.options.gap * @as(f32, @floatFromInt(filled -| 1));
+    }
+
+    /// The most room that the parent can give to the content.
+    fn available(self: *const Flex) f32 {
+        const room = self.mainAxis(self.wd.parent.data().contentRect().size());
+        return @max(0, room - self.mainAxis(self.wd.options.padSize(.{})));
     }
 
     fn mainAxis(self: *const Flex, size: Size) f32 {

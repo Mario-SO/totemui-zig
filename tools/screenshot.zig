@@ -5,6 +5,8 @@
 //!
 //!     zig build screenshot -- fader fader.png maximal
 //!     zig build screenshot -- recipes recipes.png 1144x2300
+//!     zig build screenshot -- template-synth synth.png 1248x1000
+//!     zig build screenshot -- template-synth-source source.png
 //!
 //! Pictures are at 2x scale. A specimen is cropped to its cell, and `maximal` turns on all of its
 //! optional parts. A size sets the page that a view gets, to see all of a long one.
@@ -105,6 +107,13 @@ fn find(name: []const u8) ?Subject {
     if (std.meta.stringToEnum(gallery.View, name)) |view| {
         app.view = view;
         return .{ .view = view };
+    }
+    if (std.mem.cutPrefix(u8, name, "template-")) |rest| {
+        const source = std.mem.cutSuffix(u8, rest, "-source");
+        const template = std.meta.stringToEnum(gallery.Template, source orelse rest) orelse return null;
+        app.view = .templates;
+        app.views.templates.open(template, if (source == null) .preview else .source);
+        return .{ .view = .templates };
     }
     if (gallery.registry.find(name)) |index| return .{ .specimen = index };
     return null;

@@ -11,6 +11,7 @@ pub const registry = @import("registry.zig");
 pub const shared = @import("shared.zig");
 pub const views = @import("views.zig");
 pub const View = views.View;
+pub const Template = @import("templates/root.zig").Template;
 
 /// Everything the gallery remembers. Its defaults are the state after a reset.
 pub const App = struct {
@@ -31,6 +32,7 @@ const padding = 12;
 const page_width = 1120 + 2 * padding;
 const instrument_width = @import("instrument/root.zig").width;
 const consoles_width = @import("consoles/root.zig").width;
+const templates_width = @import("templates/root.zig").width;
 
 /// Fonts for the compositions, beyond the one that the library bundles.
 pub const fonts = struct {
@@ -63,6 +65,7 @@ pub fn drawPage(app: *App, area: dvui.Rect.Natural) void {
     const wanted: f32 = switch (app.view) {
         .instrument => instrument_width + 2 * padding,
         .consoles => consoles_width + 2 * padding,
+        .templates => templates_width + 2 * padding,
         else => page_width,
     };
     if (app.view == .home) return drawHome(app);

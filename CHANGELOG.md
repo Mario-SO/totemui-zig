@@ -7,3 +7,6 @@
   Button, Switch (`toggle`), Fader, OptionRow, Selector. The others are stubs.
 - The gallery's catalog, and the screenshot tool.
 - The gallery opens on the panel of the React demo, over its three consoles.
+- Four templates in the gallery, each with its source: Monitor, Synth, Agent and Launch. The synth plays
+  through SDL3.
+- Wrapping rows can `hug` their content.

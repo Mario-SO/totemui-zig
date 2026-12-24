@@ -49,6 +49,39 @@ test "rows wrap with gaps, and a growing child takes what is left" {
     try std.testing.expectEqual(dvui.Rect{ .x = 25, .y = 43, .w = 75, .h = 20 }, try place("e"));
 }
 
+const Hug = struct {
+    var width: f32 = 200;
+
+    fn frame() !dvui.App.Result {
+        const page = layout.column(@src(), .{}, .{ .rect = .{ .w = width, .h = 300 } });
+        defer page.deinit();
+        const bar = layout.row(@src(), .{ .gap = 10, .line_gap = 4, .justify = .between, .wrap = true }, .{ .expand = .horizontal });
+        defer bar.deinit();
+        for ([_][]const u8{ "left", "right" }, 0..) |tag, i| {
+            const group = layout.row(@src(), .{ .gap = 5, .line_gap = 3, .wrap = true, .hug = true }, .{ .tag = tag, .id_extra = i });
+            defer group.deinit();
+            for (0..2) |k| _ = dvui.spacer(@src(), .{ .id_extra = k, .min_size_content = .{ .w = 40, .h = 10 } });
+        }
+        return .ok;
+    }
+};
+
+test "groups that hug their content share a line, then take one each, then wrap inside" {
+    var stage = try support.open();
+    defer stage.deinit();
+    Hug.width = 200;
+    try support.settle(Hug.frame);
+    try std.testing.expectEqual(dvui.Rect{ .x = 0, .y = 0, .w = 85, .h = 10 }, try place("left"));
+    try std.testing.expectEqual(dvui.Rect{ .x = 115, .y = 0, .w = 85, .h = 10 }, try place("right"));
+    Hug.width = 100;
+    try support.settle(Hug.frame);
+    try std.testing.expectEqual(dvui.Rect{ .x = 0, .y = 14, .w = 85, .h = 10 }, try place("right"));
+    Hug.width = 60;
+    try support.settle(Hug.frame);
+    try std.testing.expectEqual(dvui.Rect{ .x = 0, .y = 0, .w = 60, .h = 23 }, try place("left"));
+    try std.testing.expectEqual(dvui.Rect{ .x = 0, .y = 27, .w = 60, .h = 23 }, try place("right"));
+}
+
 const Breaks = struct {
     var width: f32 = 200;
 

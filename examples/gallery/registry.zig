@@ -139,9 +139,9 @@ pub fn maximize(comptime entry: Entry, states: *States) void {
 }
 
 test "every component and helper has a specimen" {
-    try std.testing.expectEqual(21, count(.signal));
-    try std.testing.expectEqual(39, count(.readout));
-    try std.testing.expectEqual(3, count(.helper));
+    try std.testing.expectEqual(21, comptime count(.signal));
+    try std.testing.expectEqual(39, comptime count(.readout));
+    try std.testing.expectEqual(3, comptime count(.helper));
     try std.testing.expectEqual(0, find("btn").?);
     try std.testing.expectEqual(null, find("nothing"));
 }

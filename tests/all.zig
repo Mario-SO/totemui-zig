@@ -37,6 +37,7 @@ test {
     _ = @import("table.zig");
     _ = @import("tabs.zig");
     _ = @import("tags.zig");
+    _ = @import("templates.zig");
     _ = @import("text_input.zig");
     _ = @import("timeline.zig");
     _ = @import("toggle.zig");

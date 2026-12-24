@@ -22,10 +22,12 @@ pub fn build(b: *std.Build) void {
     const gallery_headless = base.gallery(headless);
     interaction.addImport("gallery", gallery_headless);
     const interaction_tests = b.addTest(.{ .name = "interaction", .root_module = interaction, .filters = test_filters });
+    const gallery_tests = b.addTest(.{ .name = "gallery", .root_module = gallery_headless, .filters = test_filters });
 
     const test_step = b.step("test", "Run the unit and interaction tests");
     test_step.dependOn(&b.addRunArtifact(unit_tests).step);
     test_step.dependOn(&b.addRunArtifact(interaction_tests).step);
+    test_step.dependOn(&b.addRunArtifact(gallery_tests).step);
 
     // The gallery, and a tool that saves pictures of it.
     const gallery_module = base.gallery(library);
@@ -52,6 +54,7 @@ pub fn build(b: *std.Build) void {
     check.dependOn(&fmt_check.step);
     check.dependOn(&unit_tests.step);
     check.dependOn(&interaction_tests.step);
+    check.dependOn(&gallery_tests.step);
     check.dependOn(&gallery.step);
     // The tool hides its window through SDL.
     if (backend == .sdl3) check.dependOn(&screenshot.step);
