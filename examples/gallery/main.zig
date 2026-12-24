@@ -6,7 +6,7 @@ const dvui = @import("totemui").dvui;
 /// DVUI finds the app through this declaration.
 pub const dvui_app: dvui.App = .{
     .config = .{ .options = .{
-        .size = .{ .w = 1144, .h = 860 },
+        .size = .{ .w = 1280, .h = 860 },
         .min_size = .{ .w = 320, .h = 320 },
         .title = "TOTEMui",
         .app = "totemui-gallery",

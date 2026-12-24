@@ -8,14 +8,17 @@ test {
     _ = @import("clock.zig");
     _ = @import("command_menu.zig");
     _ = @import("compositions.zig");
+    _ = @import("consoles.zig");
     _ = @import("counter.zig");
     _ = @import("dialog.zig");
     _ = @import("dropdown.zig");
     _ = @import("encoder.zig");
     _ = @import("envelope.zig");
     _ = @import("fader.zig");
+    _ = @import("fitting.zig");
     _ = @import("gallery.zig");
     _ = @import("gallery_index.zig");
+    _ = @import("home.zig");
     _ = @import("layout.zig");
     _ = @import("log.zig");
     _ = @import("option_row.zig");

@@ -4,12 +4,14 @@ const std = @import("std");
 const Shared = @import("shared.zig").Shared;
 
 const consoles = @import("consoles/root.zig");
+const home = @import("home/root.zig");
 const instrument = @import("instrument/root.zig");
 const parallax = @import("parallax/root.zig");
 const recipes = @import("recipes/root.zig");
 const templates = @import("templates/root.zig");
 
 pub const View = enum {
+    home,
     catalog,
     recipes,
     templates,
@@ -19,6 +21,7 @@ pub const View = enum {
 
     pub fn title(view: View) []const u8 {
         return switch (view) {
+            .home => "HOME",
             .catalog => "CATALOG",
             .recipes => "RECIPES",
             .templates => "TEMPLATES",
@@ -30,6 +33,7 @@ pub const View = enum {
 };
 
 pub const States = struct {
+    home: home.State = .{},
     recipes: recipes.State = .{},
     templates: templates.State = .{},
     parallax: parallax.State = .{},
@@ -40,6 +44,7 @@ pub const States = struct {
 /// Draw any view but the catalog, which needs the rest of the app.
 pub fn draw(view: View, states: *States, shared: *Shared) void {
     switch (view) {
+        .home => home.draw(&states.home, &states.consoles, shared),
         .catalog => unreachable,
         .recipes => recipes.draw(&states.recipes, shared),
         .templates => templates.draw(&states.templates, shared),

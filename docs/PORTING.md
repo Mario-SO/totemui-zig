@@ -98,6 +98,19 @@ geometry and behavior.
   translucent as a whole.
 - The gallery's FPS menu is a boxed `Dropdown`. React strips it down to a line of text with CSS.
 
+## The first view
+
+`examples/gallery/home/` is the landing page of the React demo: the panel, with the consoles under it.
+
+- Left out, because they document the package for the web and are not UI: the README article (`Readme.tsx`,
+  `readme.md`) with its figures, the highlighted code (`Code.tsx`, `highlight.ts`) and the npm install line.
+- Off screen, the panel does not ask the clock for time, so the window can sleep, and it picks up from where it
+  was. The scope, the spiral and the consoles rest under `dvui.reduce_motion` too, and the panel opens paused.
+- The arrangements for each width are computed in `place.zig`. Their tests compare them with a browser's.
+- The panel's frame rate menu is a `Dropdown` with a `.fill`. React wraps the same menu in `Controls`.
+- The consoles are also a view of their own, `consoles/`, with the same state.
+- The headings of the consoles have 0.2px more per character, because glyphs sit on whole device pixels.
+
 ## Checklist for a component
 
 1. Read the `.tsx`, its `.css` and its specimen in `src/demo`.

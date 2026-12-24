@@ -48,3 +48,36 @@ test "rows wrap with gaps, and a growing child takes what is left" {
     try std.testing.expectEqual(dvui.Rect{ .x = 0, .y = 48, .w = 20, .h = 10 }, try place("d"));
     try std.testing.expectEqual(dvui.Rect{ .x = 25, .y = 43, .w = 75, .h = 20 }, try place("e"));
 }
+
+const Breaks = struct {
+    var width: f32 = 200;
+
+    fn frame() !dvui.App.Result {
+        const page = layout.column(@src(), .{}, .{ .rect = .{ .w = width, .h = 300 } });
+        defer page.deinit();
+        {
+            const row = layout.row(@src(), .{ .gap = 10, .justify = .center, .wrap = true }, .{ .expand = .horizontal });
+            defer row.deinit();
+            block(@src(), "first", 60, 10, .none);
+            block(@src(), "second", 60, 10, .none);
+        }
+        const row = layout.row(@src(), .{ .gap = 10, .wrap = true }, .{ .expand = .horizontal });
+        defer row.deinit();
+        block(@src(), "grower", 60, 10, .horizontal);
+        block(@src(), "last", 60, 10, .none);
+        return .ok;
+    }
+};
+
+test "a line breaks by what its children ask for, not by where they were" {
+    var stage = try support.open();
+    defer stage.deinit();
+    for ([_]f32{ 100, 130, 100, 200 }) |width| {
+        Breaks.width = width;
+        try support.settle(Breaks.frame);
+        const whole = width >= 130;
+        try std.testing.expectEqual(whole, (try place("first")).y == (try place("second")).y);
+        try std.testing.expectEqual(whole, (try place("grower")).y == (try place("last")).y);
+        try std.testing.expectEqual(if (whole) width - 70 else width, (try place("grower")).w);
+    }
+}

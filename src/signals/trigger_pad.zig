@@ -40,6 +40,10 @@ pub const Props = struct {
     action: []const u8,
     /// A key that strikes the focused pad, next to Space and Enter.
     shortcut: ?[]const u8 = null,
+    /// A longer action needs more than the default. The height is always 64.
+    width: f32 = side,
+    /// The face of the action.
+    face: text.Face = text.body,
     disabled: bool = false,
     om: Om = .{},
     regions: types.Regions(Reading) = .{},
@@ -140,7 +144,7 @@ const side = 64;
 
 fn drawPad(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Result {
     var control: controls.Control = undefined;
-    control.init(src, .{ .size = .all(side), .disabled = props.disabled }, opts);
+    control.init(src, .{ .size = .{ .w = props.width, .h = side }, .disabled = props.disabled }, opts);
     defer control.deinit();
     if (props.shortcut) |shortcut| access.shortcut(&control.wd, shortcut);
 
@@ -149,7 +153,7 @@ fn drawPad(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) Resul
     handle(&control, props, strike, &result);
     if (props.disabled) release(strike, &result, true);
     result.reading = .{ .action = props.action, .active = strike.* != null, .disabled = props.disabled };
-    paint(&control, result.reading);
+    paint(&control, result.reading, props.face);
     return result;
 }
 
@@ -196,34 +200,39 @@ fn strikes(props: Props, key: dvui.Event.Key) bool {
 const face_x = 5;
 const face_y = 4;
 const face = 54;
-const text_width = face - 2 * 3;
 
-fn paint(control: *const controls.Control, reading: Reading) void {
+fn paint(control: *const controls.Control, reading: Reading, letters: text.Face) void {
     const tokens = dim.tokens(reading.disabled);
     const active = reading.active;
     const hot = control.hot() and !active;
     const y: i32 = if (active) face_y + 2 else face_y;
     const rs = control.wd.contentRectScale();
+    const width = control.wd.contentRect().w;
+    const face_width = width - (side - face);
+    // The corners keep their shape, in the middle of a wider face.
+    const corners_x = face_x + @floor((face_width - face) / 2);
     var painter: Painter = .init(rs);
-    if (hot) painter.rect(0, 0, side, side, tokens.panel);
+    if (hot) painter.rect(0, 0, width, side, tokens.panel);
     if (active) {
-        painter.rect(face_x, y, face, face, tokens.pink);
+        painter.rect(face_x, y, face_width, face, tokens.pink);
     } else {
-        painter.rect(face_x, y + 2, face, face, tokens.line);
-        painter.rect(face_x + 1, y + 1, face - 2, face - 2, tokens.panel);
-        painter.border(face_x, y, face, face, 1, tokens.line);
+        painter.rect(face_x, y + 2, face_width, face, tokens.line);
+        painter.rect(face_x + 1, y + 1, face_width - 2, face - 2, tokens.panel);
+        painter.border(face_x, y, face_width, face, 1, tokens.line);
         if (hot) {
-            painter.art(art.corners_wide, face_x, y, tokens.paper);
+            painter.art(art.corners_wide, corners_x, y, tokens.paper);
         } else {
-            painter.art(art.corners, face_x, y, tokens.pink);
+            painter.art(art.corners, corners_x, y, tokens.pink);
         }
         control.drawRing(&painter, .pink);
     }
     painter.finish();
 
-    const shown = fit.text(reading.action, text.body, text_width);
-    const x = face_x + 3 + range.round((text_width - text.body.width(shown)) / 2);
+    const text_width = face_width - 2 * 3;
+    const shown = fit.text(reading.action, letters, text_width);
+    const x = face_x + 3 + range.round((text_width - letters.width(shown)) / 2);
     text.paint(rs, shown, @floatCast(x), @floatFromInt(y + 21), .{
+        .face = letters,
         .color = if (active) tokens.ink else if (hot) tokens.pink else tokens.paper,
     });
 }

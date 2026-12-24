@@ -14,7 +14,7 @@ pub const View = views.View;
 
 /// Everything the gallery remembers. Its defaults are the state after a reset.
 pub const App = struct {
-    view: View = .catalog,
+    view: View = .home,
     /// Magnify the catalog.
     enlarged: bool = false,
     shared: shared.Shared = .{},
@@ -30,6 +30,7 @@ pub const App = struct {
 const padding = 12;
 const page_width = 1120 + 2 * padding;
 const instrument_width = @import("instrument/root.zig").width;
+const consoles_width = @import("consoles/root.zig").width;
 
 /// Fonts for the compositions, beyond the one that the library bundles.
 pub const fonts = struct {
@@ -58,8 +59,13 @@ pub fn drawPage(app: *App, area: dvui.Rect.Natural) void {
     const back = background(@src(), area);
     defer back.deinit();
 
-    // The full board is wider than the other pages. It gets its width where the window has it.
-    const wanted: f32 = if (app.view == .instrument) instrument_width + 2 * padding else page_width;
+    // Some compositions are wider than the other pages. They get their width where the window has it.
+    const wanted: f32 = switch (app.view) {
+        .instrument => instrument_width + 2 * padding,
+        .consoles => consoles_width + 2 * padding,
+        else => page_width,
+    };
+    if (app.view == .home) return drawHome(app);
     const width = @min(wanted, area.w);
     const page = layout.column(@src(), .{ .gap = 16 }, .{
         .rect = .{ .x = @floor((area.w - width) / 2), .y = 0, .w = width, .h = area.h },
@@ -79,6 +85,15 @@ pub fn drawPage(app: *App, area: dvui.Rect.Natural) void {
             views.draw(app.view, &app.views, &app.shared);
         },
     }
+}
+
+/// The first view has a header of its own and takes the whole window.
+fn drawHome(app: *App) void {
+    const scroll = dvui.scrollArea(@src(), .{ .vertical_bar = .auto_overlay }, .{ .expand = .both, .background = false });
+    defer scroll.deinit();
+    views.draw(.home, &app.views, &app.shared);
+    if (app.shared.open) |view| app.view = view;
+    app.shared.open = null;
 }
 
 fn background(src: std.lang.SourceLocation, area: dvui.Rect.Natural) *dvui.BoxWidget {

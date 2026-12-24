@@ -18,7 +18,7 @@ const Scene = struct {
 fn open() !dvui.testing {
     const stage = try support.open();
     gallery.init();
-    Scene.app = .{};
+    Scene.app = .{ .view = .catalog };
     try support.settle(Scene.frame);
     return stage;
 }

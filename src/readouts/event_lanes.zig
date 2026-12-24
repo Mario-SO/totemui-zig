@@ -49,6 +49,8 @@ pub const Props = struct {
     density: Density = .full,
     /// Width of the plot in whole pixels, without its labels.
     length: f64 = 174,
+    /// Room for the labels, which are cut off where it ends.
+    labels_width: f32 = 26,
     om: Om = .{},
     regions: types.Regions(Reading) = .{},
 
@@ -66,7 +68,6 @@ pub const Props = struct {
 };
 
 const row_height = 20;
-const labels_width = 26;
 /// A playhead with less room than this to its right says NOW on the other side.
 const tag_room = 32;
 
@@ -76,7 +77,7 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
     var frame: frames.Frame(Reading) = .init(src, "EventLanes", props.regions, reading, frames.outside(opts));
     defer frame.deinit();
     const height: f32 = @floatFromInt(props.tracks.len * row_height);
-    if (props.om.labels) drawLabels(@src(), props.tracks, height);
+    if (props.om.labels) drawLabels(@src(), props, height);
 
     const defaults: dvui.Options = .{
         .name = "Event lanes",
@@ -102,12 +103,12 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
     };
 }
 
-fn drawLabels(src: std.lang.SourceLocation, tracks: []const Track, height: f32) void {
-    var wd: dvui.WidgetData = .init(src, .{}, .{ .name = "Track labels", .min_size_content = .{ .w = labels_width, .h = height } });
+fn drawLabels(src: std.lang.SourceLocation, props: Props, height: f32) void {
+    var wd: dvui.WidgetData = .init(src, .{}, .{ .name = "Track labels", .min_size_content = .{ .w = props.labels_width, .h = height } });
     wd.register();
     const rs = wd.contentRectScale();
     const clip = dvui.clip(rs.r);
-    for (tracks, 0..) |track, i| {
+    for (props.tracks, 0..) |track, i| {
         text.paint(rs, track.label, 0, @floatFromInt(i * row_height + 4), .{ .color = theme.tone(.muted) });
     }
     dvui.clipSet(clip);

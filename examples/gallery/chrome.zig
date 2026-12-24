@@ -163,6 +163,8 @@ pub const Link = struct {
     code: []const u8 = "",
     current: bool = false,
     underlined: bool = false,
+    /// Turn blue under the pointer.
+    lights_up: bool = false,
 };
 
 /// A text link. Returns whether it was followed.
@@ -180,7 +182,7 @@ pub fn link(src: std.lang.SourceLocation, props: Link, opts: dvui.Options) bool 
     var painter: totemui.pixels.Painter = .init(rs);
     control.drawRing(&painter, .blue);
     painter.finish();
-    totemui.text.paint(rs, props.text, 0, 1, .{ .color = theme.tone(if (props.current) .blue else .paper) });
+    totemui.text.paint(rs, props.text, 0, 1, .{ .color = theme.tone(if (props.current or (props.lights_up and control.hot())) .blue else .paper) });
     if (props.underlined) {
         var line: totemui.pixels.Painter = .init(rs);
         line.rect(0, 13, face.width(props.text), 1, theme.tone(.blue));
@@ -193,6 +195,16 @@ pub fn link(src: std.lang.SourceLocation, props: Link, opts: dvui.Options) bool 
 
 /// The frame rate of a clock, as a menu.
 pub fn fps(src: std.lang.SourceLocation, label: []const u8, clock: *totemui.Clock) void {
+    fpsWith(src, .{ .label = label }, clock);
+}
+
+pub const Fps = struct {
+    label: []const u8,
+    fill: ?totemui.Tone = null,
+    face: totemui.text.Face = totemui.text.body,
+};
+
+pub fn fpsWith(src: std.lang.SourceLocation, props: Fps, clock: *totemui.Clock) void {
     const options = comptime options: {
         var list: [totemui.Fps.choices.len]totemui.signals.dropdown.Option = undefined;
         for (&list, totemui.Fps.choices) |*option, rate| option.* = .{
@@ -202,7 +214,13 @@ pub fn fps(src: std.lang.SourceLocation, label: []const u8, clock: *totemui.Cloc
         break :options list;
     };
     var id: []const u8 = @tagName(clock.fps);
-    const result = totemui.dropdown(src, .{ .label = label, .value = &id, .options = &options }, .{});
+    const result = totemui.dropdown(src, .{
+        .label = props.label,
+        .value = &id,
+        .options = &options,
+        .fill = props.fill,
+        .face = props.face,
+    }, .{});
     if (result.changed) clock.fps = std.meta.stringToEnum(totemui.Fps, id).?;
 }
 

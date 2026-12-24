@@ -32,7 +32,7 @@ fn drawBar(app: *App) void {
     const bar = layout.row(@src(), .{ .gap = 12, .line_gap = 12, .cross = .center, .wrap = true }, .{ .expand = .horizontal });
     defer bar.deinit();
     drawTitle();
-    drawLegend();
+    drawLegend(8);
     {
         // On a narrow window the links wrap one by one, as part of the bar.
         const together = bar.wd.contentRect().w >= links_width;
@@ -53,15 +53,15 @@ fn drawBar(app: *App) void {
     chrome.fps(@src(), "Catalog motion FPS", &app.shared.clock);
 }
 
-fn drawTitle() void {
+pub fn drawTitle() void {
     var twice: f32 = 2;
     const scale = dvui.scale(@src(), .{ .scale = &twice }, .{});
     defer scale.deinit();
     totemui.value(@src(), .{ .value = .{ .text = "TOTEMui" } }, .{});
 }
 
-fn drawLegend() void {
-    const legend = layout.row(@src(), .{ .gap = 8, .cross = .center }, .{});
+pub fn drawLegend(gap: f32) void {
+    const legend = layout.row(@src(), .{ .gap = gap, .cross = .center }, .{});
     defer legend.deinit();
     totemui.marker(@src(), .{ .shape = .cross, .tone = .blue }, .{});
     totemui.marker(@src(), .{ .shape = .rise, .tone = .green }, .{});

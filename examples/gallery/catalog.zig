@@ -168,7 +168,7 @@ fn drawStage(app: *App) void {
             defer scroll.deinit();
             views.draw(app.view, &app.views, &app.shared);
         },
-        .catalog, .templates, .instrument, .consoles => drawSpecimens(app),
+        .home, .catalog, .templates, .instrument, .consoles => drawSpecimens(app),
     }
 }
 

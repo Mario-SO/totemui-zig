@@ -40,6 +40,10 @@ pub const Props = struct {
     disabled: bool = false,
     /// The theme's blue without one.
     arrow: ?dvui.Color = null,
+    /// Fill the control with a tone and write on it in ink. The list stays as it is.
+    fill: ?types.Tone = null,
+    /// The text of the control.
+    face: text.Face = text.body,
     om: Om = .{},
     regions: types.Regions(Reading) = .{},
 };
@@ -101,7 +105,7 @@ const State = struct {
 fn drawControl(src: std.lang.SourceLocation, props: Props, block: *dvui.WidgetData, opts: dvui.Options) ?types.Source {
     const chosen = roving.find(props.options, props.value.*);
     const shown = if (chosen) |i| props.options[i].label else "";
-    const natural = pad_start + text.body.width(shown) + pad_end;
+    const natural = pad_start + props.face.width(shown) + pad_end;
     const defaults: dvui.Options = .{ .role = .combo_box };
     var control: controls.Control = undefined;
     control.init(src, .{
@@ -234,15 +238,23 @@ fn drawFace(control: *controls.Control, props: Props, shown: []const u8) void {
     const width = control.wd.contentRect().w;
     const hot = control.hovered or control.pressed();
     var painter: Painter = .init(rs);
-    painter.rect(0, 0, width, height, if (hot) tokens.panel else tokens.ink);
-    painter.border(0, 0, width, height, 1, if (control.ring()) tokens.blue else if (hot) tokens.muted else tokens.line);
+    if (props.fill) |tone| {
+        painter.rect(0, 0, width, height, if (hot or control.ring()) tokens.paper else theme.tone(tone));
+    } else {
+        painter.rect(0, 0, width, height, if (hot) tokens.panel else tokens.ink);
+        painter.border(0, 0, width, height, 1, if (control.ring()) tokens.blue else if (hot) tokens.muted else tokens.line);
+    }
     // Five steps down to a point.
     for (0..5) |i| {
         const inset = pixels.number(i);
-        painter.rect(width - 9 - arrow_width + inset, 11 + inset, arrow_width - 2 * inset, 1, props.arrow orelse tokens.blue);
+        painter.rect(width - 9 - arrow_width + inset, 11 + inset, arrow_width - 2 * inset, 1, props.arrow orelse if (props.fill == null) tokens.blue else tokens.ink);
     }
     painter.finish();
-    text.paintClipped(rs, shown, pad_start, 7, width - pad_start - pad_end, .{ .color = tokens.paper, .dy = 1 });
+    text.paintClipped(rs, shown, pad_start, 7, width - pad_start - pad_end, .{
+        .color = if (props.fill == null) tokens.paper else tokens.ink,
+        .face = props.face,
+        .dy = 1,
+    });
 }
 
 const row_height = 22;

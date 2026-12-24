@@ -94,8 +94,11 @@ pub const Flex = struct {
         const grows = if (self.options.dir == .horizontal) expand.isHorizontal() else expand.isVertical();
         self.child_gap = if (self.lines[self.line].children > 0 and (main > 0 or grows)) self.options.gap else 0;
 
-        if (self.options.wrap and self.lines[self.line].children > 0 and
-            self.along + self.child_gap + main > room + 0.01 and self.line + 1 < max_lines)
+        // Only the sizes that children ask for decide. What alignment and growing made of them in this
+        // frame would keep a line broken, or whole, after the room for it has changed.
+        const asked = self.lines[self.line];
+        if (self.options.wrap and asked.children > 0 and
+            asked.main + self.child_gap + main > room + 0.01 and self.line + 1 < max_lines)
         {
             self.breakLine();
         }

@@ -20,6 +20,10 @@ pub const Om = struct {
 pub const Props = struct {
     title: []const u8,
     title_style: TitleStyle = .tab,
+    /// Stretch the title across the whole panel.
+    title_fills: bool = false,
+    /// Space around the content.
+    margin: dvui.Rect = .{ .x = 2, .y = 4, .w = 2, .h = 2 },
     om: Om = .{},
     regions: types.Regions(Reading) = .{},
 };
@@ -65,10 +69,13 @@ pub const Panel = struct {
             .line = 11,
             .color = if (tab) theme.current().ink else theme.tone(.muted),
             .background = if (tab) theme.tone(.paper) else null,
-        }, .{ .padding = if (tab) .{ .x = 2, .y = 1, .w = 2, .h = 1 } else .{ .y = 1, .h = 1 } });
+        }, .{
+            .padding = if (tab) .{ .x = 2, .y = 1, .w = 2, .h = 1 } else .{ .y = 1, .h = 1 },
+            .expand = if (props.title_fills) .horizontal else null,
+        });
         self.content = layout.column(@src(), .{}, .{
             .expand = .both,
-            .margin = .{ .x = 2, .y = 4, .w = 2, .h = 2 },
+            .margin = props.margin,
         });
         self.filled = props.om.content == .on;
         if (props.om.content == .custom) props.om.content.custom.draw(reading);

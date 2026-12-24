@@ -19,7 +19,7 @@ test "every view draws, and the catalog settles" {
     var stage = try support.open();
     defer stage.deinit();
     gallery.init();
-    Scene.app = .{};
+    Scene.app = .{ .view = .catalog };
     try support.settle(Scene.frame);
     for (std.enums.values(gallery.View)) |view| {
         Scene.app.view = view;
@@ -31,7 +31,7 @@ test "specimens draw with every optional part" {
     var stage = try support.open();
     defer stage.deinit();
     gallery.init();
-    Scene.app = .{};
+    Scene.app = .{ .view = .catalog };
     inline for (gallery.registry.entries) |entry| gallery.registry.maximize(entry, &Scene.app.specimens);
     for (0..4) |_| _ = try support.step(Scene.frame);
     try std.testing.expect(Scene.app.specimens.btn.om.show.count);
@@ -41,7 +41,7 @@ test "a fader's specimen moves the state that others share" {
     var stage = try support.open();
     defer stage.deinit();
     gallery.init();
-    Scene.app = .{};
+    Scene.app = .{ .view = .catalog };
     try support.settle(Scene.frame);
     try support.moveTo("specimen-fader", 0, 10);
     try dvui.testing.click(.left);
