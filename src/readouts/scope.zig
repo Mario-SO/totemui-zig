@@ -3,18 +3,16 @@ const std = @import("std");
 const dvui = @import("dvui");
 const types = @import("../types.zig");
 const theme = @import("../theme.zig");
-const access = @import("../internal/access.zig");
-const anchor = @import("../internal/anchor.zig");
 const blip = @import("blip.zig");
 const contract = @import("../internal/contract.zig");
 const controls = @import("../kit/control.zig");
 const depth = @import("../parallax.zig");
 const frames = @import("../internal/frame.zig");
 const grid = @import("grid.zig");
-const identity = @import("../internal/identity.zig");
 const layout = @import("../kit/layout.zig");
 const position = @import("../internal/position.zig");
 const range = @import("../internal/range.zig");
+const target = @import("../internal/target.zig");
 const text = @import("../kit/text.zig");
 const Clock = @import("../clock.zig").Clock;
 const Painter = @import("../kit/pixels.zig").Painter;
@@ -134,7 +132,10 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
     var painter: Painter = .init(rs);
     const clip = dvui.clip(painter.physical(0, 0, length, length));
     defer dvui.clipSet(clip);
-    const buttons: []controls.Control = if (props.selection) |selection| press(arena, props, plot, selection) else &.{};
+    const targets = place(arena, props, plot);
+    const area: target.Plot = .{ .width = plot.size, .height = plot.size };
+    const buttons: []controls.Control = if (props.selection != null) target.open(arena, targets, area) else &.{};
+    if (props.selection) |selection| target.click(targets, buttons, selection);
     frame.reading = read(props, state);
     const reading = frame.reading;
 
@@ -166,8 +167,8 @@ pub fn draw(src: std.lang.SourceLocation, props: Props, opts: dvui.Options) void
         defer layer.deinit();
         overlay.draw(plot);
     }
-    for (props.blips, 0..) |shown, i| {
-        drawBlip(rs, props, shown, plot, if (buttons.len > 0) &buttons[i] else null);
+    for (targets, 0..) |shown, i| {
+        target.draw(rs, shown, area, reading.selected, if (buttons.len > 0) &buttons[i] else null);
     }
     for (buttons) |*button| button.deinit();
     drawCaption(@src(), props, reading, length);
@@ -184,6 +185,19 @@ fn read(props: Props, state: *const State) Reading {
     };
 }
 
+fn place(arena: std.mem.Allocator, props: Props, plot: Plot) []const target.Target {
+    const targets = arena.alloc(target.Target, props.blips.len) catch return &.{};
+    for (targets, props.blips) |*to, shown| to.* = .{
+        .id = shown.id,
+        .name = shown.label orelse shown.tag orelse shown.id,
+        .kind = shown.kind,
+        .tone = shown.tone,
+        .tag = if (props.om.tags) shown.tag orelse "" else "",
+        .at = plot.project(shown.point),
+    };
+    return targets;
+}
+
 fn drawRange(src: std.lang.SourceLocation, shown: RangeGrid, plot: Plot) void {
     grid.draw(src, .{
         .system = shown.system,
@@ -197,101 +211,18 @@ fn drawRange(src: std.lang.SourceLocation, shown: RangeGrid, plot: Plot) void {
     }, .{ .rect = .all(0) });
 }
 
-const button_size = 17;
-const tag_height = 15;
-
-/// Let every blip handle the pointer and the keyboard. A blip on top of others comes first.
-fn press(arena: std.mem.Allocator, props: Props, plot: Plot, selection: *?[]const u8) []controls.Control {
-    const buttons = arena.alloc(controls.Control, props.blips.len) catch return &.{};
-    for (buttons, props.blips) |*button, shown| {
-        const at = plot.project(shown.point);
-        const name = shown.label orelse shown.tag orelse shown.id;
-        var area = face(at);
-        // The tag is a part of the button.
-        if (props.om.tags) if (shown.tag) |tag| {
-            area = area.unionWith(tagRect(plot, at, text.body.width(tag)));
-        };
-        button.init(@src(), .{ .size = .{} }, .{
-            .id_extra = identity.extra(shown.id),
-            .rect = area,
-            .label = .{ .text = arena.print("Select {s}", .{name}) catch name },
-        });
-    }
-    var i = buttons.len;
-    while (i > 0) {
-        i -= 1;
-        if (buttons[i].click() != null) selection.* = props.blips[i].id;
-    }
-    for (buttons, props.blips) |*button, shown| access.toggled(&button.wd, isSelected(selection.*, shown));
-    return buttons;
-}
-
-fn isSelected(selected: ?[]const u8, shown: Blip) bool {
-    return if (selected) |id| std.mem.eql(u8, id, shown.id) else false;
-}
-
-fn face(at: Pixel) dvui.Rect {
-    const reach = (button_size - 1) / 2;
-    return .{ .x = @floatFromInt(at.x - reach), .y = @floatFromInt(at.y - reach), .w = button_size, .h = button_size };
-}
-
-/// A tag sits on the side of its blip that faces the middle, and stays on the plot.
-fn tagRect(plot: Plot, at: Pixel, text_width: f32) dvui.Rect {
-    const width = text_width + 4;
-    const x: f32 = @floatFromInt(at.x);
-    const left = 2 * at.x > plot.size;
-    return .{
-        .x = if (left) x - 7 - width else x + 8,
-        .y = @floatFromInt(@max(1, @min(at.y - 8, @as(i32, plot.size) - tag_height - 1))),
-        .w = width,
-        .h = tag_height,
-    };
-}
-
-fn drawBlip(rs: dvui.RectScale, props: Props, shown: Blip, plot: Plot, button: ?*const controls.Control) void {
-    const at = plot.project(shown.point);
-    const tone = theme.tone(shown.tone orelse shown.kind.tone());
-    const picture = shown.kind.picture();
-    var painter: Painter = .init(rs);
-    const middle: dvui.Point = .{ .x = @floatFromInt(at.x), .y = @floatFromInt(at.y) };
-    painter.art(
-        picture,
-        anchor.start(middle.x + 0.5, @floatFromInt(picture.width)),
-        anchor.start(middle.y + 0.5, @floatFromInt(picture.height)),
-        tone,
-    );
-    if (button) |control| {
-        const ring: ?types.Tone = if (control.ring())
-            .blue
-        else if (isSelected(props.selection.?.*, shown))
-            .pink
-        else if (control.hovered)
-            .muted
-        else
-            null;
-        const around = face(at).outsetAll(1);
-        if (ring) |name| painter.border(around.x, around.y, around.w, around.h, 1, theme.tone(name));
-    }
-    const tag = if (props.om.tags) shown.tag orelse "" else "";
-    if (tag.len > 0) {
-        const area = tagRect(plot, at, text.body.width(tag));
-        painter.rect(area.x, area.y, area.w, area.h, tone);
-        painter.finish();
-        text.paint(rs, tag, area.x + 2, area.y, .{ .color = theme.current().ink });
-    }
-    painter.finish();
-}
+const caption_height = 15;
 
 fn drawCaption(src: std.lang.SourceLocation, props: Props, reading: Reading, length: f32) void {
     if (props.om.caption == .off) return;
     const caption = layout.column(src, .{}, .{
-        .rect = .{ .x = 3, .y = length - 17, .h = tag_height },
+        .rect = .{ .x = 3, .y = length - 17, .h = caption_height },
         .padding = .{ .x = 1 },
         .min_size_content = .{ .w = 42 },
     });
     defer caption.deinit();
     var painter: Painter = .init(caption.wd.borderRectScale());
-    painter.rect(0, 0, caption.wd.borderRect().w, tag_height, theme.current().ink);
+    painter.rect(0, 0, caption.wd.borderRect().w, caption_height, theme.current().ink);
     painter.finish();
     switch (props.om.caption) {
         .off => unreachable,
@@ -374,14 +305,6 @@ test "a radial runs from the center to the rim" {
         try std.testing.expectEqual(radial.tip, last);
         try std.testing.expectEqual(@max(@abs(last.x - 64), @abs(last.y - 64)) + 1, count);
     }
-}
-
-test "a tag faces the middle and stays on the plot" {
-    const plot: Plot = .{ .size = 128 };
-    const right = tagRect(plot, .{ .x = 100, .y = 2 }, 16);
-    try std.testing.expectEqual(dvui.Rect{ .x = 73, .y = 1, .w = 20, .h = 15 }, right);
-    const left = tagRect(plot, .{ .x = 10, .y = 127 }, 16);
-    try std.testing.expectEqual(dvui.Rect{ .x = 18, .y = 112, .w = 20, .h = 15 }, left);
 }
 
 test "a description lists the blips" {

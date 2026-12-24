@@ -27,6 +27,7 @@ pub const Curve = types.Curve;
 pub const Face = types.Face;
 pub const Figure = types.Figure;
 pub const Interval = types.Interval;
+pub const LatLon = types.LatLon;
 pub const Orientation = types.Orientation;
 pub const Part = types.Part;
 pub const Point = types.Point;
@@ -36,6 +37,9 @@ pub const Result = types.Result;
 pub const Source = types.Source;
 pub const Tone = types.Tone;
 pub const LogLevel = @import("internal/levels.zig").LogLevel;
+
+/// The countries that a globe knows, from west to east.
+pub const countries = @import("countries.zig").all;
 
 // Time, state and the keyboard.
 const clock = @import("clock.zig");
@@ -96,6 +100,7 @@ pub const dialog = readouts.dialog.draw;
 pub const eventLanes = readouts.event_lanes.draw;
 pub const faceKeys = readouts.face_keys.draw;
 pub const frequencyTag = readouts.frequency_tag.draw;
+pub const globe = readouts.globe.draw;
 pub const grid = readouts.grid.draw;
 pub const header = readouts.header.draw;
 pub const heatmap = readouts.heatmap.draw;
@@ -127,6 +132,7 @@ test {
     _ = @import("internal/access.zig");
     _ = @import("internal/anchor.zig");
     _ = @import("internal/contract.zig");
+    _ = @import("internal/dial.zig");
     _ = @import("internal/entry.zig");
     _ = @import("internal/fold.zig");
     _ = @import("internal/gesture.zig");
@@ -138,6 +144,8 @@ test {
     _ = @import("internal/range.zig");
     _ = @import("internal/ring.zig");
     _ = @import("internal/roving.zig");
+    _ = @import("internal/sphere.zig");
+    _ = @import("internal/target.zig");
     _ = @import("internal/timeline.zig");
     _ = @import("internal/trace.zig");
     _ = @import("kit/wrap.zig");

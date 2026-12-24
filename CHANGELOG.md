@@ -3,7 +3,9 @@
 ## Unreleased
 
 - The foundation: theme, clock, shortcuts, parallax, the painter and the layout.
-- All 60 components of totemui-react: 21 signals and 39 readouts.
+- All 61 components of totemui-react: 21 signals and 40 readouts.
+- `globe`: a pixel globe or flat map with blips, great-circle routes, countries to pick and a dial to turn
+  through them. `totemui.countries` lists the ISO codes it knows, and `LatLon` is a place.
 - The gallery's catalog, and the screenshot tool.
 - The gallery opens on the panel of the React demo, over its three consoles.
 - Four templates in the gallery, each with its source: Monitor, Synth, Agent and Launch. The synth plays
@@ -12,6 +14,7 @@
 
 Changed:
 
+- The name of a blip that can be picked on a `scope` contains the tag that shows, for speech control.
 - The building blocks are one namespace: `totemui.kit.layout`, `pixels`, `text`, `art` and `control`. The five
   names at the top level are gone.
 - `kit.layout.Init` takes an `id`, for a container that keeps its children's state under another parent.

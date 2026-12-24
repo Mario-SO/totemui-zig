@@ -2,9 +2,10 @@
 
 ```
 src/
-  root.zig        The public API. Declares all 60 components.
+  root.zig        The public API. Declares all 61 components.
   theme.zig       Design tokens, the bundled font, a matching DVUI theme.
   types.zig       Shared vocabulary: Tone, Part, Region, Result, Commit.
+  countries.zig   The countries that a globe knows. Generated.
   clock.zig       One low, steady beat for everything that moves.
   bindings.zig    Keyboard shortcuts.
   parallax.zig    Layers that shift under the pointer.
@@ -35,7 +36,7 @@ Every component file has the same declarations: `Props`, `Om`, `Reading`, `draw`
 ### Ids and what they point to
 
 The choices write the id of an item into your value: `value` of `Dropdown`, `Selector`, `Tabs` and
-`WheelSelector`, `selected` of `Tree` and `Table`, `selection` of `Scope`. That is the slice from the
+`WheelSelector`, `selected` of `Tree` and `Table`, `selection` of `Scope` and `Globe`. That is the slice from the
 `options` or `rows` of this frame, not a copy, because nothing here owns memory. So ids must live as long
 as the value does. In one list they are unique, like React keys: two items with one id are one widget to DVUI.
 
@@ -75,6 +76,9 @@ not exported. `kit/` imports nothing from `internal/`.
 | `plot` | Several small controls on one plot: the pointer goes to the plot, the keyboard to them |
 | `fold` | Text without regard to case, for searches |
 | `ring`, `anchor` | Crisp circles, and boxes centered on a point of a plot |
+| `target` | A blip with its tag on a plot, which is a button if it can be picked |
+| `sphere`, `world` | Places on Earth to pixels and back, and the land and borders. `world` is generated |
+| `dial` | The country codes around a globe |
 | `glyph` | Pixel art as a widget |
 | `keycap` | The cap of a key |
 | `range` | Steps, fractions, curves, ticks |

@@ -108,4 +108,7 @@ support for screen readers. Both exist on the dependency too.
 - [From React to Zig](docs/PORTING.md)
 - [Contributing](CONTRIBUTING.md)
 
+`globe` draws its land and borders from [Natural Earth](https://www.naturalearthdata.com/), which is in the
+public domain, at one degree of detail.
+
 MIT licensed. The fonts are under the SIL Open Font License.

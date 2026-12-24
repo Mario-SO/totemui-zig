@@ -189,6 +189,25 @@ test "the charts share a cursor, a rule is saved and P pauses" {
     try expect(state.live);
 }
 
+test "the map and the table share a country" {
+    var stage = try open(.monitor);
+    defer stage.deinit();
+    const state = &templates.screen.monitor;
+    state.live = false;
+    state.view = .map;
+    try steps(4);
+    try expectEqualStrings("BRA", state.region);
+    // The last row, and then the dial, by way of the plot.
+    const table = try support.sizeOf("monitor edges");
+    try clickAt("monitor edges", 10, table.h - 8);
+    try expectEqualStrings("JPN", state.region);
+    const map = try support.sizeOf("monitor map");
+    try clickAt("monitor map", map.w / 2, map.h - 40);
+    try support.tap(.tab, frame);
+    try support.tap(.home, frame);
+    try expectEqualStrings("USA", state.region);
+}
+
 test "a service over the limit raises an alert that can be dismissed" {
     var stage = try open(.monitor);
     defer stage.deinit();

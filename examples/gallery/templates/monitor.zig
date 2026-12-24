@@ -125,9 +125,36 @@ const requests: [days.len][hours.len]f64 = requests: {
     break :requests rows;
 };
 
+const Edge = struct {
+    id: []const u8,
+    city: []const u8,
+    /// The city as the table prints it.
+    title: []const u8,
+    place: totemui.LatLon,
+    region: []const u8,
+    /// Milliseconds from `home`.
+    latency: u16,
+};
+
+/// Where requests come in.
+const edges = [_]Edge{
+    .{ .id = "SFO", .city = "San Francisco", .title = "SAN FRANCISCO", .place = .{ .lat = 37.8, .lon = -122.4 }, .region = "USA", .latency = 138 },
+    .{ .id = "GRU", .city = "São Paulo", .title = "SÃO PAULO", .place = .{ .lat = -23.5, .lon = -46.6 }, .region = "BRA", .latency = 184 },
+    .{ .id = "FRA", .city = "Frankfurt", .title = "FRANKFURT", .place = .{ .lat = 50.1, .lon = 8.7 }, .region = "DEU", .latency = 24 },
+    .{ .id = "BOM", .city = "Mumbai", .title = "MUMBAI", .place = .{ .lat = 19.1, .lon = 72.9 }, .region = "IND", .latency = 126 },
+    .{ .id = "NRT", .city = "Tokyo", .title = "TOKYO", .place = .{ .lat = 35.8, .lon = 140.4 }, .region = "JPN", .latency = 211 },
+};
+const home: totemui.readouts.globe.Blip = .{
+    .id = "DUB",
+    .tag = "DUB",
+    .label = "Dublin",
+    .place = .{ .lat = 53.3, .lon = -6.3 },
+    .tone = .pink,
+};
+
 // The screen.
 
-const View = enum { overview, hosts, rules };
+const View = enum { overview, map, hosts, rules };
 const Health = enum { ok, hot, down };
 
 pub const State = struct {
@@ -144,6 +171,8 @@ pub const State = struct {
     live: bool = true,
     selected: Service = .api,
     view: View = .overview,
+    /// The country of the edge that is picked.
+    region: []const u8 = "BRA",
     /// Both charts read at the same place.
     cursor: ?usize = null,
     rule: Rule = .{},
@@ -363,6 +392,7 @@ fn drawService(state: *State, width: f32) void {
     var view: []const u8 = @tagName(state.view);
     const tabs = totemui.tabs(@src(), .{ .label = "Service views", .value = &view, .tabs = &.{
         .{ .id = "overview", .label = "OVERVIEW" },
+        .{ .id = "map", .label = "MAP" },
         .{ .id = "hosts", .label = "HOSTS", .count = hosts.len },
         .{ .id = "rules", .label = "RULES" },
     } }, .{ .expand = .horizontal });
@@ -372,6 +402,7 @@ fn drawService(state: *State, width: f32) void {
     defer stack.deinit();
     switch (state.view) {
         .overview => drawOverview(state),
+        .map => drawMap(state),
         .hosts => drawHosts(state),
         .rules => drawRules(state),
     }
@@ -427,6 +458,54 @@ fn drawOverview(state: *State) void {
         .cell = std.math.clamp(@floor((room - 40) / hours.len), 8, 20),
         .om = .{ .columns = 4, .key = true },
     }, .{});
+}
+
+/// Where the edges are, and how far away.
+fn drawMap(state: *State) void {
+    const width = @max(160, @min(900, kit.room()) - 60);
+    const row = layout.row(@src(), .{ .gap = 32, .line_gap = 32, .cross = .center, .wrap = true }, .{ .expand = .horizontal });
+    defer row.deinit();
+
+    var blips: [edges.len + 1]totemui.readouts.globe.Blip = undefined;
+    var routes: [edges.len]totemui.readouts.globe.Route = undefined;
+    var regions: [edges.len][]const u8 = undefined;
+    blips[0] = home;
+    for (blips[1..], &routes, &regions, edges) |*blip, *route, *region, edge| {
+        blip.* = .{ .id = edge.id, .tag = edge.id, .label = edge.city, .place = edge.place };
+        route.* = .{ .from = .{ .blip = home.id }, .to = .{ .blip = edge.id } };
+        region.* = edge.region;
+    }
+    // The globe and the table share a region.
+    var region: ?[]const u8 = state.region;
+    totemui.globe(@src(), .{
+        .label = "Edge locations",
+        .size = std.math.clamp(width - 40, 160, 400),
+        .height = 270,
+        .drag = true,
+        .region_selection = &region,
+        .countries = &regions,
+        .blips = &blips,
+        .routes = &routes,
+        .om = .{ .dial = true, .pin = false },
+    }, .{ .tag = "monitor map" });
+    if (region) |id| state.region = id;
+
+    var cells: [edges.len][3]totemui.readouts.table.Cell = undefined;
+    var rows: [edges.len]totemui.readouts.table.Row = undefined;
+    for (&rows, &cells, edges) |*line, *cell, edge| {
+        cell.* = .{ .{ .text = edge.id }, .{ .text = edge.title }, .{ .text = kit.print("{d}", .{edge.latency}) } };
+        line.* = .{ .id = edge.region, .cells = cell };
+    }
+    _ = totemui.table(@src(), .{
+        .label = "Edges",
+        .columns = &.{
+            .{ .id = "edge", .label = "EDGE" },
+            .{ .id = "city", .label = "CITY" },
+            .{ .id = "latency", .label = "MS", .@"align" = .end },
+        },
+        .rows = &rows,
+        .selected = .{ .choice = &state.region },
+    }, .{ .tag = "monitor edges" });
 }
 
 const hosts = [_][]const u8{ "EUW1-A", "EUW1-A", "EUW1-B", "EUW1-C" };
@@ -530,6 +609,7 @@ fn drawPalette(state: *State) void {
         .{ .id = "restart", .label = kit.print("RESTART {s}", .{state.selected.name()}), .group = "ACTIONS", .keywords = "reboot" },
         .{ .id = "live", .label = if (state.live) "PAUSE UPDATES" else "RESUME UPDATES", .group = "ACTIONS", .keys = &.{"P"}, .face = .green },
         .{ .id = "overview", .label = "SHOW OVERVIEW", .group = "VIEWS" },
+        .{ .id = "map", .label = "SHOW MAP", .group = "VIEWS" },
         .{ .id = "hosts", .label = "SHOW HOSTS", .group = "VIEWS" },
         .{ .id = "rules", .label = "SHOW RULES", .group = "VIEWS" },
     };
@@ -622,6 +702,8 @@ test "commands open services and views, and close the palette" {
     state.run("CACHE");
     try testing.expectEqual(.cache, state.selected);
     try testing.expect(!state.palette);
+    state.run("map");
+    try testing.expectEqual(.map, state.view);
     state.run("rules");
     try testing.expectEqual(.rules, state.view);
     state.run("live");
